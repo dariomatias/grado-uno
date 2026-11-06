@@ -2736,6 +2736,23 @@ export function appendDegreeToken(fieldValue, token) {
   return `${base.trim()} ${next}`;
 }
 
+const EDIT_PALETTE_BORROWED = ["b7", "b3", "#4"];
+const EDIT_PALETTE_QUALITIES = ["57", "6m7", "4sus2"];
+
+/**
+ * Filas de chips para el editor de compás: escala, prestados, cualidades.
+ * Cada chip: token (lo que se escribe) + chord (guía en el tono que suena).
+ */
+export function editPaletteChips(keyRoot, accidentalMode) {
+  const chordOf = (token) => degreeToChord(withDiatonicQuality(token), keyRoot, accidentalMode);
+  const chipsFor = (tokens) => tokens.map((token) => ({ token, chord: chordOf(token) }));
+  return [
+    { id: "scale", label: "Escala", chips: chipsFor(["1", "2", "3", "4", "5", "6", "7"]) },
+    { id: "borrowed", label: "Prestados", chips: chipsFor(EDIT_PALETTE_BORROWED) },
+    { id: "qualities", label: "Cualidades", chips: chipsFor(EDIT_PALETTE_QUALITIES) }
+  ];
+}
+
 export function parseMeasureText(text) {
   if (typeof text !== "string") return { ok: false, error: "El compás no puede quedar vacío." };
   const chords = text.trim().split(/\s+/).filter(Boolean);

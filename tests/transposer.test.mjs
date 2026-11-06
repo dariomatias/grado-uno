@@ -143,6 +143,33 @@ test("appendDegreeToken inserts a token with a single separating space", () => {
   assert.equal(appendDegreeToken("  1 5  ", "6"), "1 5 6");
 });
 
+test("editPaletteChips lists scale, borrowed, and quality tokens with sounding chords", () => {
+  // Sin modo forzado: los bemoles de grado (b3, b7) se escriben bemol, como en la cifra.
+  const rows = editPaletteChips("G");
+  assert.deepEqual(rows.map((r) => r.id), ["scale", "borrowed", "qualities"]);
+  assert.equal(rows[0].label, "Escala");
+  assert.equal(rows[1].label, "Prestados");
+  assert.equal(rows[2].label, "Cualidades");
+
+  const byToken = (row) => Object.fromEntries(row.chips.map((c) => [c.token, c.chord]));
+  const scale = byToken(rows[0]);
+  assert.equal(scale["1"], "G");
+  assert.equal(scale["6"], "Em");
+  assert.equal(scale["7"], "F#dim");
+
+  const borrowed = byToken(rows[1]);
+  assert.deepEqual(Object.keys(borrowed), ["b7", "b3", "#4"]);
+  assert.equal(borrowed.b7, "F");
+  assert.equal(borrowed.b3, "Bb");
+  assert.equal(borrowed["#4"], "C#");
+
+  const qualities = byToken(rows[2]);
+  assert.deepEqual(Object.keys(qualities), ["57", "6m7", "4sus2"]);
+  assert.equal(qualities["57"], "D7");
+  assert.equal(qualities["6m7"], "Em7");
+  assert.equal(qualities["4sus2"], "Csus2");
+});
+
 test("every chart converts to degrees and comes back on the same pitch", () => {
   for (const song of chartSongs) {
     const key = song.chartKey || song.assignedKey;
