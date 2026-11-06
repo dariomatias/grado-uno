@@ -2,8 +2,9 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { extractInlineModule, indexHtmlUrl } from "./helpers/extract-inline-module.mjs";
 
-const { transposeChord, semitoneDistance, parseChord, transposeSections, degreeToChord, degreesToSections, chordToDegree, scaleDegrees, parseMeasureText, chordToDegreeToken, parseDegreeMeasure, withDiatonicQuality } =
+const { transposeChord, semitoneDistance, parseChord, transposeSections, degreeToChord, degreesToSections, chordToDegree, scaleDegrees, parseMeasureText, chordToDegreeToken, parseDegreeMeasure, withDiatonicQuality, degreeEditLabel, sectionsToDegrees, appendDegreeToken, editPaletteChips } =
   await extractInlineModule(indexHtmlUrl, "transposer-module");
+const { songs: chartSongs } = await extractInlineModule(indexHtmlUrl, "content-module");
 
 test("chordToDegree gives the Nashville degree of a chord in a key (quality excluded)", () => {
   assert.equal(chordToDegree("G", "G"), "1");
@@ -45,15 +46,22 @@ test("degree is invariant under capo (shape vs sounding) and transposition", () 
   assert.equal(chordToDegree(transposeChord("G#m", -4), transposeChord("B", -4)), "6");
 });
 
-test("scaleDegrees lists the diatonic triads in the chord spelling", () => {
+test("scaleDegrees lists the diatonic triads with their relatives", () => {
   assert.deepEqual(scaleDegrees("G"), [
-    { degree: "1", note: "G" }, { degree: "2", note: "Am" }, { degree: "3", note: "Bm" },
-    { degree: "4", note: "C" }, { degree: "5", note: "D" }, { degree: "6", note: "Em" },
-    { degree: "7", note: "F#dim" }
+    { degree: "1", note: "G", relative: "Em" },
+    { degree: "2", note: "Am", relative: "C" },
+    { degree: "3", note: "Bm", relative: "D" },
+    { degree: "4", note: "C", relative: "Am" },
+    { degree: "5", note: "D", relative: "Bm" },
+    { degree: "6", note: "Em", relative: "G" },
+    { degree: "7", note: "F#dim", relative: "" }
   ]);
   assert.deepEqual(scaleDegrees("F", "flat").map((row) => row.note), ["F", "Gm", "Am", "Bb", "C", "Dm", "Edim"]);
+  assert.deepEqual(scaleDegrees("F", "flat").map((row) => row.relative), ["Dm", "Bb", "C", "Gm", "Am", "F", ""]);
   assert.deepEqual(scaleDegrees("Bb", "flat").map((row) => row.note), ["Bb", "Cm", "Dm", "Eb", "F", "Gm", "Adim"]);
+  assert.deepEqual(scaleDegrees("Bb", "flat").map((row) => row.relative), ["Gm", "Eb", "F", "Cm", "Dm", "Bb", ""]);
   assert.deepEqual(scaleDegrees("G", "flat").map((row) => row.note), ["G", "Am", "Bm", "C", "D", "Em", "Gbdim"]);
+  assert.deepEqual(scaleDegrees("G", "flat").map((row) => row.relative), ["Em", "C", "D", "Am", "Bm", "G", ""]);
   assert.deepEqual(scaleDegrees("H"), []);
 });
 
@@ -75,12 +83,13 @@ test("degree tokens keep the chord quality and round-trip", () => {
   assert.equal(chordToDegreeToken("N.C.", "G"), "N.C.");
   assert.equal(degreeToChord("b7", "G"), "F");
   assert.equal(degreeToChord("#4", "C"), "F#");
-  assert.equal(degreeToChord("1/b3", "C"), "C/D#");
+  assert.equal(degreeToChord("1/b3", "C"), "C/Eb");
+  assert.equal(degreeToChord(chordToDegreeToken("Bb", "C"), "C"), "Bb");
+  assert.equal(degreeToChord(chordToDegreeToken("A#", "F"), "F"), "Bb");
   for (const chord of ["G", "Am", "Bm", "C", "D", "Em", "F#dim", "D/F#", "F", "Csus2"]) {
     assert.equal(degreeToChord(chordToDegreeToken(chord, "G"), "G"), chord, chord);
   }
   assert.deepEqual(parseDegreeMeasure("  4  6 5 3 ").degrees, ["4", "6", "5", "3"]);
-  assert.equal(parseDegreeMeasure("6m").ok, false);
   assert.equal(parseDegreeMeasure("G").ok, false);
   assert.equal(parseDegreeMeasure("b7 #4").ok, true);
   assert.equal(parseDegreeMeasure("").ok, false);
@@ -97,6 +106,71 @@ test("degree tokens keep the chord quality and round-trip", () => {
   assert.equal(degreeToChord(withDiatonicQuality("3"), "G"), "Bm");
   assert.equal(degreeToChord(withDiatonicQuality("7"), "G"), "F#dim");
   assert.equal(degreeToChord(withDiatonicQuality("1"), "G"), "G");
+});
+
+test("degree edits keep the scale default and allow quality outside it", () => {
+  assert.equal(parseDegreeMeasure("6m").ok, true);
+  assert.equal(parseDegreeMeasure("57").ok, true);
+  assert.equal(parseDegreeMeasure("b7m").ok, true);
+  assert.equal(parseDegreeMeasure("6m7").ok, true);
+  assert.equal(parseDegreeMeasure("4sus2").ok, true);
+  assert.equal(parseDegreeMeasure("5/7").ok, true);
+  assert.equal(parseDegreeMeasure("G").ok, false);
+  assert.equal(withDiatonicQuality("6"), "6m");
+  assert.equal(withDiatonicQuality("6m"), "6m");
+  assert.equal(withDiatonicQuality("57"), "57");
+  assert.equal(withDiatonicQuality("b7"), "b7");
+  assert.equal(withDiatonicQuality("b7m"), "b7m");
+  assert.equal(withDiatonicQuality("6m7"), "6m7");
+  assert.equal(degreeToChord(withDiatonicQuality("57"), "G"), "D7");
+  assert.equal(degreeToChord(withDiatonicQuality("b7m"), "G"), "Fm");
+  assert.equal(degreeToChord(withDiatonicQuality("6m7"), "G"), "Em7");
+  assert.equal(degreeEditLabel("6m"), "6");
+  assert.equal(degreeEditLabel("7°"), "7");
+  assert.equal(degreeEditLabel("4"), "4");
+  assert.equal(degreeEditLabel("b7"), "b7");
+  assert.equal(degreeEditLabel("57"), "57");
+  assert.equal(degreeEditLabel("6m7"), "6m7");
+  assert.equal(degreeEditLabel("5/7"), "5/7");
+  assert.equal(degreeEditLabel("6m/5"), "6/5");
+});
+
+test("appendDegreeToken inserts a token with a single separating space", () => {
+  assert.equal(appendDegreeToken("", "1"), "1");
+  assert.equal(appendDegreeToken("1", "b3"), "1 b3");
+  assert.equal(appendDegreeToken("1 ", "b3"), "1 b3");
+  assert.equal(appendDegreeToken("1 5", "6"), "1 5 6");
+  assert.equal(appendDegreeToken("  1 5  ", "6"), "1 5 6");
+});
+
+test("every chart converts to degrees and comes back on the same pitch", () => {
+  for (const song of chartSongs) {
+    const key = song.chartKey || song.assignedKey;
+    if (!song.sections?.length || !key) continue;
+    const stored = sectionsToDegrees(song.sections, key);
+    stored.forEach((section, si) => {
+      section.measures.forEach((bar, mi) => {
+        bar.forEach((token, ci) => {
+          const source = song.sections[si].measures[mi][ci];
+          assert.equal(parseChord(token), null, `${song.id} stored a letter ${token}`);
+          if (source === "N.C.") {
+            assert.equal(token, "N.C.");
+            return;
+          }
+          const back = degreeToChord(token, key);
+          const sourcePitch = parseChord(source);
+          const backPitch = parseChord(back);
+          assert.ok(sourcePitch && backPitch, `${song.id} ${source} → ${token} → ${back}`);
+          assert.equal(keyToPitch(backPitch.root), keyToPitch(sourcePitch.root), `${song.id} ${source} → ${token} → ${back}`);
+          assert.equal(backPitch.suffix, sourcePitch.suffix === "dim" ? "dim" : sourcePitch.suffix, `${song.id} ${source}`);
+          if (sourcePitch.bass) assert.equal(keyToPitch(backPitch.bass), keyToPitch(sourcePitch.bass), `${song.id} ${source} → ${back}`);
+        });
+      });
+    });
+  }
+  function keyToPitch(note) {
+    return { "C": 0, "B#": 0, "C#": 1, "Db": 1, "D": 2, "D#": 3, "Eb": 3, "E": 4, "Fb": 4, "F": 5, "E#": 5, "F#": 6, "Gb": 6, "G": 7, "G#": 8, "Ab": 8, "A": 9, "A#": 10, "Bb": 10, "B": 11, "Cb": 11 }[note];
+  }
 });
 
 test("degreeToChord converts Nashville numbers into the key's natural spelling", () => {

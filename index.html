@@ -103,6 +103,8 @@
       header.app .theme select { min-height: 44px; }
       #accountButton { max-width: 14rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       main { padding: 16px; max-width: 1100px; margin: 0 auto; }
+      /* Escenario ~15% más ancho cuando hay espacio; home/setlist siguen en 1100. */
+      main:has(#stageView:not([hidden])) { max-width: 1265px; }
       #statusMessage {
         position: fixed; bottom: 0; left: 0; right: 0; margin: 0;
         background: var(--panel); border-top: 1px solid var(--border);
@@ -248,7 +250,7 @@
       #stageView h2 { margin: 4px 0; font-size: clamp(1.3rem, 4vw, 2rem); }
       /* Partitura a la izquierda; la escala queda fija a la derecha mientras se scrollea. */
       .stage-layout {
-        display: grid; grid-template-columns: minmax(0, 1fr) 9.25rem; gap: 16px; align-items: start;
+        display: grid; grid-template-columns: minmax(0, 1fr) 11.5rem; gap: 16px; align-items: start;
       }
       .scale-rail {
         position: sticky; top: 8px; z-index: 4;
@@ -263,6 +265,7 @@
       .scale-rail td { padding: 7px 4px; border-top: 1px solid var(--border); }
       .scale-rail td.deg { color: var(--muted); font-weight: 700; width: 1.6rem; }
       .scale-rail td.note { color: var(--gold-strong); font-weight: 700; font-size: 1.05rem; white-space: nowrap; }
+      .scale-rail td.rel { color: var(--muted); font-weight: 600; font-size: .9rem; white-space: nowrap; }
       @media (max-width: 720px) {
         .stage-layout { grid-template-columns: 1fr; }
         .scale-rail { order: -1; top: 0; }
@@ -581,6 +584,7 @@ const LINEUP_GROUPS = {
   "2026-10-30": "B",
   "2026-10-31": "C",
   "2026-11-01": "A",
+  "2026-11-06": "A",
   "ensayo-general": "A"
 };
 
@@ -1014,28 +1018,31 @@ const meetings = insertOctoberWeekends([
           { type: "outro", label: "Final", cue: "No hay nada que", repeats: 1, measures: [["F#m"], ["C#m"], ["B/D#", "E"], ["B"], ["F#m", "E/G#"], ["C#m", "B"], ["A"], ["C#m", "E", "B"]] }
         ]
       }),
-      song("para-siempre-cristo", "Para siempre Cristo", "E", {
+      song("para-siempre-cristo", "Para siempre Cristo", "B", {
         groups: ["A", "C"],
-        artist: "Elevation Español (Siempre YHWH · Forever YHWH)",
-        sourceKey: "A", // cifra en formas de G con capo 2 (suena A); el PDF decía "F#", inconsistente con capo 2
-        tempoBpm: 142, // patrón de rasgueo de la cifra
+        artist: "Hillsong UNITED",
+        // Cifra Club «Sólo Cristo» (hillsong-united/solo-cristo): Tono B, sin capo.
+        // Display del setlist sigue «Para siempre Cristo»; id intacto. Servicios en E.
+        sourceKey: "B",
         beatsPerMeasure: 4,
-        youtubeUrl: "https://www.youtube.com/watch?v=y7GlaEinjeM",
-        youtubeVideoId: "y7GlaEinjeM",
-        // PDF de Cifra Club "Forever Yhwh" aportado por Darío (2026-09-17); formas G → E (-3).
-        // Orden del chart (recortado por su autor antes del selah final). Sólo acordes.
+        chartUrl: "https://www.cifraclub.com/hillsong-united/solo-cristo/",
+        dates: [
+          { id: "2026-09-18", key: "E" },
+          { id: "2026-10-17", key: "E" },
+          { id: "2026-11-06", key: "E" }
+        ],
+        // YouTube y7GlaEinjeM era «Siempre YHWH / Forever YHWH» (Elevation), no esta canción — omitido.
+        // Acordes en B (impreso). Orden del chart. Sólo acordes; cues cortos.
         sections: [
-          { type: "intro", label: "Intro", repeats: 1, measures: [["A/E", "E"], ["C#m"], ["F#m", "E", "A"], ["A", "E", "B"]] },
-          { type: "verse", label: "Verso 1", cue: "Adonai Elohim, el", repeats: 1, measures: [["A/E", "E", "C#m"], ["F#m", "E", "A", "E", "B"], ["A/E", "E", "C#m"], ["F#m", "E", "A", "E", "B"]] },
-          { type: "chorus", label: "Coro", cue: "Tu nombre es grande", repeats: 2, measures: [["A", "C#m"], ["E", "B"]] },
-          { type: "verse", label: "Verso 2", cue: "Adonai Elohim, el", repeats: 1, measures: [["A/E", "E", "C#m"], ["F#m", "E", "A", "A/C#", "E", "B"], ["A/E", "E", "C#m"], ["F#m", "E", "A", "A/C#", "E", "B"]] },
-          { type: "chorus", label: "Coro", cue: "Tu nombre es grande", repeats: 4, measures: [["A", "C#m"], ["E", "B"]] },
-          { type: "instrumental", label: "Instrumental", repeats: 2, measures: [["E", "A/E"]] },
-          { type: "bridge", label: "Puente", cue: "Digno eras tú", repeats: 3, measures: [["E", "A/E"], ["E", "A/E"]] },
-          { type: "bridge", label: "Puente (desarrollo)", cue: "Digno eras tú", repeats: 1, measures: [["E", "A/E"], ["E", "A"], ["C#m", "B"], ["E", "A"], ["C#m", "B"], ["E", "A"]] },
-          { type: "instrumental", label: "Instrumental 2", repeats: 1, measures: [["C#m", "B"]] },
-          { type: "chorus", label: "Coro", cue: "Tu nombre es grande", repeats: 4, measures: [["A", "C#m"], ["E", "B"]] },
-          { type: "bridge", label: "Puente (final)", cue: "Digno eras tú", repeats: 1, measures: [["C#m", "B"], ["E", "A"], ["C#m", "B"], ["E", "A"], ["C#m", "B/D#"], ["E/G#", "A"], ["C#m", "B"], ["E", "A"]] }
+          { type: "verse", label: "Verso 1", cue: "En reposo, en silencio", repeats: 1, measures: [["B"], ["E"], ["C#m7"], ["F#"], ["B"], ["E"], ["C#m7"], ["F#"]] },
+          { type: "prechorus", label: "Pre-coro", cue: "Al oír tu dulce", repeats: 1, measures: [["C#m"], ["F#"], ["B"], ["E"], ["B"], ["F#"], ["C#m"], ["F#"], ["B"], ["E"], ["B"], ["F#"]] },
+          { type: "chorus", label: "Coro", cue: "No hay nadie como", repeats: 1, measures: [["G#m"], ["E"], ["B"], ["F#"], ["C#m"], ["G#m"], ["E"], ["B"], ["F#"], ["C#m"]] },
+          { type: "verse", label: "Verso 2", cue: "En el caos", repeats: 1, measures: [["B"], ["E"], ["C#m"], ["F#"], ["B"], ["E"], ["C#m"], ["F#"]] },
+          { type: "prechorus", label: "Pre-coro", cue: "Al oír tu dulce", repeats: 1, measures: [["C#m"], ["F#"], ["B"], ["E"], ["B"], ["F#"], ["C#m"], ["F#"], ["B"], ["E"], ["B"], ["F#"]] },
+          { type: "chorus", label: "Coro", cue: "No hay nadie como", repeats: 1, measures: [["G#m"], ["E"], ["B"], ["F#"], ["C#m"], ["G#m"], ["E"], ["B"], ["F#"], ["C#m"]] },
+          { type: "instrumental", label: "Instrumental", repeats: 1, measures: [["G#m"], ["E"], ["F#"], ["B"]] },
+          { type: "bridge", label: "Puente", cue: "Mi deleite está en", repeats: 1, measures: [["G#m"], ["E"], ["B"], ["F#"], ["C#m7"], ["G#m"], ["E"], ["B"], ["F#"], ["C#m7"]] },
+          { type: "chorus", label: "Coro", cue: "No hay nadie como", repeats: 1, measures: [["G#m"], ["E"], ["B"], ["F#"], ["C#m"], ["G#m"], ["E"], ["B"], ["F#"], ["C#m"]] }
         ]
       }),
       song("agnus-dei", "Agnus Dei", "E", {
@@ -1429,6 +1436,23 @@ const meetings = insertOctoberWeekends([
     songs: []
   },
   {
+    // Grupo A, viernes 6/11/2026. Orden y tonos de la planilla.
+    id: "2026-11-06",
+    label: "06/11/2026",
+    shortLabel: "06/11/2026",
+    date: "2026-11-06",
+    lineup: [
+      { id: "praise", key: "B", title: "Alabar" },
+      { id: "adios-al-ayer", key: "F" },
+      { id: "clamo-a-cristo", key: "Bb" },
+      { id: "confia-en-dios", key: "Bb" },
+      { id: "quien-dices-que-soy", key: "F" },
+      { id: "fuego-de-dios", key: "C" },
+      { id: "para-siempre-cristo", key: "E" }
+    ],
+    songs: []
+  },
+  {
     // Grupo A, domingo 18/10/2026. Las cifras quedan en la nota impresa.
     id: "2026-10-18",
     label: "18/10/2026",
@@ -1547,6 +1571,64 @@ const praise = song("praise", "Praise", "C", {
     { type: "tag", label: "Chorus 2", cue: "I won't be quiet", repeats: 3, measures: PRAISE_QUIET },
     { type: "chorus", label: "Chorus 2", cue: "I won't be quiet", repeats: 1, measures: PRAISE_CHORUS },
     { type: "outro", label: "Final", repeats: 2, measures: PRAISE_CHORUS }
+  ]
+});
+
+// Quién dices que soy (Who You Say I Am). Worship Together, clave G, 58 BPM.
+// Acordes de una misma línea comparten el compás. Sólo acordes.
+const QUIEN_VERSO = [["G"], ["Em", "D", "G"], ["G"], ["Em", "D", "C"], ["Em", "D", "C"]];
+const QUIEN_CORO_1 = [["G"], ["D"], ["Em", "D", "C"], ["G"]];
+const QUIEN_CORO_2 = [["G"], ["D"], ["Em", "D", "C"], ["G"], ["G"], ["D"], ["Em", "D", "C"], ["G"]];
+const QUIEN_PUENTE = [["Em"], ["D/F#"], ["G", "C"], ["Em"], ["D/F#"], ["G", "C"]];
+
+const quienDicesQueSoy = song("quien-dices-que-soy", "Quién dices que soy", "G", {
+  groups: ["A"],
+  artist: "Hillsong Worship",
+  sourceKey: "G",
+  tempoBpm: 58,
+  lyricsUrl: "https://www.worshiptogether.com/es/canciones/quien-dices-que-soy-hillsong-worship/",
+  youtubeUrl: "https://www.youtube.com/watch?v=ZYFzPkANmXk",
+  youtubeVideoId: "ZYFzPkANmXk",
+  dates: [{ id: "2026-11-06", key: "F" }],
+  sections: [
+    { type: "intro", label: "Intro", repeats: 1, measures: [["G"], ["G"], ["G"], ["G"]] },
+    { type: "verse", label: "Verso 1", cue: "Quién soy yo", repeats: 1, measures: QUIEN_VERSO },
+    { type: "chorus", label: "Coro 1", cue: "Libre soy en", repeats: 1, measures: QUIEN_CORO_1 },
+    { type: "verse", label: "Verso 2", cue: "Libre soy Él", repeats: 1, measures: QUIEN_VERSO },
+    { type: "chorus", label: "Coro 2", cue: "Libre soy en", repeats: 1, measures: QUIEN_CORO_2 },
+    { type: "bridge", label: "Puente 1", cue: "Escogido", repeats: 2, measures: QUIEN_PUENTE },
+    { type: "chorus", label: "Coro 2", cue: "Libre soy en", repeats: 1, measures: QUIEN_CORO_2 },
+    { type: "instrumental", label: "Instrumental", repeats: 2, measures: [["Em"], ["Em"], ["D/F#"], ["D/F#"], ["G"], ["G"], ["C"], ["C"]] },
+    { type: "bridge", label: "Puente 2", cue: "Escogido", repeats: 1, measures: [
+      ["Em"], ["D/F#"], ["G", "C"], ["Em"], ["D/F#"], ["G", "C"],
+      ["Em"], ["D/F#"], ["G", "C"], ["Em"], ["D/F#"], ["G", "C"],
+      ["G", "C"], ["G", "C"]
+    ] },
+    { type: "chorus", label: "Coro 2", cue: "Libre soy en", repeats: 1, measures: QUIEN_CORO_2 }
+  ]
+});
+
+// Fuego de Dios. Cifra Club, Hillsong UNITED, tono F#. La reunión del 6/11
+// está en C: el escenario transpone. Acordes de una misma línea comparten
+// el compás. Sólo acordes.
+const FUEGO_DIOS_CORO = [["F#", "B"], ["F#", "B"], ["F#", "B"], ["F#", "B"]];
+
+const fuegoDeDios = song("fuego-de-dios", "Fuego de Dios", "F#", {
+  groups: ["A"],
+  artist: "Hillsong UNITED",
+  sourceKey: "F#",
+  chartUrl: "https://www.cifraclub.com/hillsong-united/fuego-de-dios/",
+  dates: [{ id: "2026-11-06", key: "C" }],
+  sections: [
+    { type: "intro", label: "Intro", repeats: 1, measures: [["F#m", "B"]] },
+    { type: "chorus", label: "Refrão", cue: "Porque sé que", repeats: 1, measures: FUEGO_DIOS_CORO },
+    { type: "verse", label: "Verso 1", cue: "Me compraste con", repeats: 1, measures: [["F#"], ["B"], ["C#"], ["F#"]] },
+    { type: "verse", label: "Verso 2", cue: "Con mis manos", repeats: 1, measures: [["F#", "B"], ["C#"], ["F#"], ["B", "C#", "B", "C#"]] },
+    { type: "chorus", label: "Refrão", cue: "Porque sé que", repeats: 1, measures: FUEGO_DIOS_CORO },
+    { type: "verse", label: "Verso 3", cue: "Me has cambiado", repeats: 1, measures: [["F#"], ["B"], ["C#"], ["F#"], ["B", "C#", "B", "C#"]] },
+    { type: "chorus", label: "Refrão", cue: "Porque sé que", repeats: 2, measures: FUEGO_DIOS_CORO },
+    { type: "bridge", label: "Ponte", cue: "Fuego de Dios", repeats: 1, measures: [["F#", "B/F#", "D#m/F#"], ["B/F#", "F#"]] },
+    { type: "outro", label: "Final", cue: "Tu corazón", repeats: 1, measures: [["F#", "B", "D#m"], ["B"]] }
   ]
 });
 
@@ -1834,6 +1916,8 @@ const confiaEnDios = song("confia-en-dios", "Confía en Dios (Trust In God)", "C
   artist: "Elevation Worship",
   sourceKey: "C",
   chartUrl: "https://www.cifraclub.com/elevation-worship/confia-en-dios-trust-in-god-original/",
+  youtubeUrl: "https://www.youtube.com/watch?v=ngHSHwYZFag",
+  youtubeVideoId: "ngHSHwYZFag",
   dates: [{ id: "2026-10-18", key: "B" }],
   sections: [
     { type: "intro", label: "Intro", repeats: 1, measures: [...CONFIA_RITMO, ...CONFIA_RITMO] },
@@ -2342,7 +2426,7 @@ const grupoAOctober = [
   })
 ];
 
-const indexedSongs = indexSongs(meetings, [praise, amorEsComoFuego, encuentremeOtraVez, quieroConocerAJesus, todaLenguaYTodaNacion, reyDeReyes, dignoDeAdorar, confiaEnDios, ruido, enTuMover, giveMeJesus, verLaVictoria, ...grupoAOctober, ...grupoBSongs, ...grupoCSongs]);
+const indexedSongs = indexSongs(meetings, [praise, quienDicesQueSoy, fuegoDeDios, amorEsComoFuego, encuentremeOtraVez, quieroConocerAJesus, todaLenguaYTodaNacion, reyDeReyes, dignoDeAdorar, confiaEnDios, ruido, enTuMover, giveMeJesus, verLaVictoria, ...grupoAOctober, ...grupoBSongs, ...grupoCSongs]);
 
 for (const meeting of meetings) {
   for (const slot of meeting.lineup ?? []) {
@@ -2493,41 +2577,88 @@ const MAJOR_SCALE = [0, 2, 4, 5, 7, 9, 11];
 const FLAT_KEYS = new Set(["F", "Bb", "Eb", "Ab", "Db", "Gb", "Cb"]);
 const DEGREE_NAMES = ["1", "b2", "2", "b3", "3", "4", "#4", "5", "b6", "6", "b7", "7"];
 const DEGREE_RE = /^((?:b|#)?)([1-7])([^/]*)(?:\/((?:b|#)?)([1-7]))?$/;
-const BARE_DEGREE_RE = /^((?:b|#)?)([1-7])(?:\/((?:b|#)?)([1-7]))?$/;
 /** En mayor: 2, 3 y 6 menores; 7 disminuido; el resto (1, 4, 5 y los cromáticos) mayores. */
 const TRIAD_QUALITY = { "2": "m", "3": "m", "6": "m", "7": "°" };
 
-/** Agrega la cualidad que corresponde al grado. "6" → "6m", "7" → "7°", "b7" → "b7". */
+/**
+ * Si el token ya trae cualidad (57, b7m, 6m7), la respeta.
+ * Si viene pelado, la escala completa: "6" → "6m", "7" → "7°", "b7" → "b7".
+ */
 export function withDiatonicQuality(token) {
   if (token === "N.C.") return token;
-  const m = BARE_DEGREE_RE.exec(String(token ?? "").trim());
+  const m = DEGREE_RE.exec(String(token ?? "").trim());
   if (!m) return token;
   const name = `${m[1] || ""}${m[2]}`;
-  const quality = TRIAD_QUALITY[name] ?? "";
-  const bass = m[4] ? `/${m[3] || ""}${m[4]}` : "";
-  return name + quality + bass;
+  const bass = m[5] ? `/${m[4] || ""}${m[5]}` : "";
+  if (m[3]) return name + m[3] + bass;
+  return name + (TRIAD_QUALITY[name] ?? "") + bass;
 }
 
-export function degreeToChord(token, keyRoot) {
+/** Etiqueta del editor: omite la cualidad diatónica por defecto; deja 57, b7m, 6m7. */
+export function degreeEditLabel(token) {
+  if (token === "N.C.") return "N.C.";
+  const m = DEGREE_RE.exec(String(token ?? "").trim());
+  if (!m) return token;
+  const name = `${m[1] || ""}${m[2]}`;
+  const bass = m[5] ? `/${m[4] || ""}${m[5]}` : "";
+  const given = m[3] === "dim" ? "°" : (m[3] || "");
+  const expected = TRIAD_QUALITY[name] ?? "";
+  if (given === expected) return name + bass;
+  return name + given + bass;
+}
+
+export function degreeToChord(token, keyRoot, accidentalMode) {
   const m = DEGREE_RE.exec(String(token ?? "").trim());
   const rootPc = keyToPitchClass(keyRoot);
   if (!m || rootPc === null) return token;
   const interval = (accidental, digit) => DEGREE_NAMES.indexOf(`${accidental || ""}${digit}`);
   const rootIv = interval(m[1], m[2]);
   if (rootIv < 0) return token;
-  const table = FLAT_KEYS.has(keyRoot) ? FLAT_NOTES : SHARP_NOTES;
-  const noteAt = (iv) => table[mod12(rootPc + iv)];
+  // Sin modo forzado, el bemol del grado (b3, b7) se escribe bemol y el
+  // sostenido (#4) sostenido. El resto sigue la armadura de la tonalidad.
+  const noteAt = (iv, degreeName) => {
+    const name = String(degreeName);
+    const forceFlat = accidentalMode === "flat";
+    const forceSharp = accidentalMode === "sharp";
+    const flat = forceFlat || (!forceSharp && (name.startsWith("b") || (!name.startsWith("#") && FLAT_KEYS.has(keyRoot))));
+    const table = flat ? FLAT_NOTES : SHARP_NOTES;
+    return table[mod12(rootPc + iv)];
+  };
   const bassIv = m[5] ? interval(m[4], m[5]) : -1;
   if (m[5] && bassIv < 0) return token;
   const suffix = m[3] === "°" ? "dim" : m[3];
-  return noteAt(rootIv) + suffix + (bassIv >= 0 ? `/${noteAt(bassIv)}` : "");
+  const bassName = m[5] ? `${m[4] || ""}${m[5]}` : "";
+  return noteAt(rootIv, `${m[1] || ""}${m[2]}`) + suffix + (bassIv >= 0 ? `/${noteAt(bassIv, bassName)}` : "");
 }
 
-export function degreesToSections(sections, keyRoot) {
+export function degreesToSections(sections, keyRoot, accidentalMode) {
   return sections.map((section) => ({
     ...section,
-    measures: section.measures.map((measure) => measure.map((t) => degreeToChord(t, keyRoot)))
+    measures: section.measures.map((measure) => measure.map((t) => degreeToChord(t, keyRoot, accidentalMode)))
   }));
+}
+
+/** La partitura guardada: cada acorde pasa a su grado en la tonalidad de la cifra. */
+export function sectionsToDegrees(sections, keyRoot) {
+  return (sections ?? []).map((section) => ({
+    ...section,
+    measures: section.measures.map((measure) => measure.map((chord) => {
+      if (chord === "N.C.") return "N.C.";
+      return chordToDegreeToken(chord, keyRoot) || chord;
+    }))
+  }));
+}
+
+/** Reemplaza los compases de cada canción por grados. Las listas comparten esas secciones. */
+export function storeChartsAsDegrees(list) {
+  for (const song of list) {
+    const key = song.chartKey || song.assignedKey;
+    if (!key || !song.sections?.length) continue;
+    const converted = sectionsToDegrees(song.sections, key);
+    song.sections.forEach((section, index) => {
+      section.measures = converted[index].measures;
+    });
+  }
 }
 
 // Inversa: acorde → grado en la tonalidad (números, estilo Nashville). Los no
@@ -2555,18 +2686,32 @@ export function chordToDegreeToken(chord, keyRoot) {
 /** Cualidad de la tríada diatónica: 1, 4 y 5 mayores; 2, 3 y 6 menores; 7 disminuido. */
 const DIATONIC_TRIAD = ["", "m", "m", "", "", "m", "dim"];
 
-/** Los siete grados de la escala mayor de `keyRoot`, con la tríada de cada uno. */
+/**
+ * Los siete grados de la escala mayor de `keyRoot`, con la tríada de cada uno
+ * y su relativa mayor↔menor (misma armadura). El 7° no tiene relativa natural.
+ */
 export function scaleDegrees(keyRoot, accidentalMode = "sharp") {
   const rootPc = keyToPitchClass(keyRoot);
   if (rootPc === null) return [];
   const table = accidentalMode === "flat" ? FLAT_NOTES : SHARP_NOTES;
-  return MAJOR_SCALE.map((interval, index) => ({
-    degree: String(index + 1),
-    note: table[mod12(rootPc + interval)] + DIATONIC_TRIAD[index]
-  }));
+  return MAJOR_SCALE.map((interval, index) => {
+    const quality = DIATONIC_TRIAD[index];
+    const notePc = mod12(rootPc + interval);
+    let relative = "";
+    if (quality === "m") relative = table[mod12(notePc + 3)];
+    else if (quality === "") relative = table[mod12(notePc - 3)] + "m";
+    return {
+      degree: String(index + 1),
+      note: table[notePc] + quality,
+      relative
+    };
+  });
 }
 
-/** Texto de un compás en grados pelados: "4 6 5 3". La cualidad la pone la escala. */
+/**
+ * Compás en grados: "4 6 5 3" (cualidad diatónica implícita) o con
+ * cualidad explícita fuera de lo natural: "57 b7m 6m7 4sus2".
+ */
 export function parseDegreeMeasure(text) {
   if (typeof text !== "string") return { ok: false, error: "El compás no puede quedar vacío." };
   const degrees = text.trim().split(/\s+/).filter(Boolean);
@@ -2574,13 +2719,23 @@ export function parseDegreeMeasure(text) {
   const known = (accidental, digit) => DEGREE_NAMES.includes(`${accidental || ""}${digit}`);
   for (const token of degrees) {
     if (token === "N.C.") continue;
-    const bare = BARE_DEGREE_RE.exec(token);
-    if (bare && known(bare[1], bare[2]) && (!bare[4] || known(bare[3], bare[4]))) continue;
-    if (DEGREE_RE.exec(token)) return { ok: false, error: `Escribí sólo el grado, sin la cualidad: «${token}».` };
+    const m = DEGREE_RE.exec(token);
+    if (m && known(m[1], m[2]) && (!m[5] || known(m[4], m[5]))) continue;
+    if (parseChord(token)) return { ok: false, error: `Escribí el grado, no la nota: «${token}».` };
     return { ok: false, error: `No reconozco el grado «${token}».` };
   }
   return { ok: true, degrees };
 }
+
+/** Agrega un grado al texto del editor, con un solo espacio separador. */
+export function appendDegreeToken(fieldValue, token) {
+  const base = String(fieldValue ?? "").trimEnd();
+  const next = String(token ?? "").trim();
+  if (!next) return String(fieldValue ?? "");
+  if (!base.trim()) return next;
+  return `${base.trim()} ${next}`;
+}
+
 export function parseMeasureText(text) {
   if (typeof text !== "string") return { ok: false, error: "El compás no puede quedar vacío." };
   const chords = text.trim().split(/\s+/).filter(Boolean);
@@ -3039,6 +3194,16 @@ export function applyMeasureEdits(sections, edits) {
   });
 }
 
+/**
+ * Grados que debe abrir el editor de un compás: la edición guardada gana
+ * sobre la cifra. Sin eso, al reeditar se pierde lo agregado (p. ej. un b3).
+ */
+export function measureDegreesForEdit(sections, edits, sectionIndex, measureIndex) {
+  if (!Array.isArray(sections)) return null;
+  const measure = applyMeasureEdits(sections, edits)[sectionIndex]?.measures?.[measureIndex];
+  return Array.isArray(measure) ? measure.slice() : null;
+}
+
 export function structureSummary(typeSummary, labels = SECTION_TYPE_LABELS) {
   return typeSummary.map(({ type, count }) => {
     const [singular, plural] = labels[type] ?? labels.other;
@@ -3388,6 +3553,9 @@ export function applySongOrder(songs, orderIds) {
    Capa DOM (impura): consume los módulos puros de arriba.
    ============================================================ */
 
+// La cifra entra en letras y queda guardada en grados de su tonalidad.
+storeChartsAsDegrees(songs);
+
 // El ensayo guardado como 16/10 pasa a 18/10 una sola vez. Después el 16 queda libre.
 function migrateStoredDate(fromId, toId) {
   const flag = `worship-setlist:moved:${fromId}`;
@@ -3612,6 +3780,12 @@ syncStoredLineups({
     "gracias-por-la-cruz", "theres-nothing-that-our-god-cant-do"
   ]
 }, "worship-setlist:group-a-nov-1-lineup:v1");
+syncStoredLineups({
+  "2026-11-06": [
+    "praise", "adios-al-ayer", "clamo-a-cristo", "confia-en-dios",
+    "quien-dices-que-soy", "fuego-de-dios", "para-siempre-cristo"
+  ]
+}, "worship-setlist:group-a-nov-6-lineup:v1");
 
 const LYRICS_STORAGE_KEY = "worship-setlist:lyrics:v1";
 const CHROMATIC = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
@@ -3787,8 +3961,12 @@ function sanitizeMeasureEdits(raw) {
       for (const [mi, chords] of Object.entries(measures)) {
         if (!/^\d+$/.test(mi) || !Array.isArray(chords)) continue;
         const parsed = parseMeasureText(chords.join(" "));
-        if (!parsed.ok) continue;
-        measureEdits[mi] = parsed.chords;
+        if (parsed.ok) {
+          measureEdits[mi] = parsed.chords;
+          continue;
+        }
+        if (!chords.every((token) => token === "N.C." || DEGREE_RE.test(token))) continue;
+        measureEdits[mi] = chords;
       }
       if (Object.keys(measureEdits).length) songEdits[si] = measureEdits;
     }
@@ -4766,16 +4944,19 @@ function renderStage() {
   // a mano para esta aparición. Con capo, la partitura muestra las FORMAS que se
   // digitan; el grado (subíndice) es siempre el del tono real, invariante al capo.
   // Acordes transpuestos y, si se pidió, simplificados (menos acordes de paso).
+  stageKeyRoot = currentKey(song);
+  const degreeMode = semis === 0 && FLAT_KEYS.has(stageKeyRoot) ? "flat"
+    : semis === 0 && state.accidentalMode === "sharp" ? undefined
+    : state.accidentalMode;
   const played = song.sections.length
-    ? transposeSections(applyMeasureEdits(song.sections, measureStore.forSong(song.id)), chordSemis, chordSpelling(song, semis))
+    ? degreesToSections(applyMeasureEdits(song.sections, editsAsDegrees(song)), stageKeyRoot, degreeMode)
     : [];
   const transposed = simplifySections(played, state.simplify ?? "none");
   const soundingChords = [...new Set(transposed.flatMap((s) => s.measures.flat()))];
-  stageKeyRoot = currentKey(song);
   const suggestion = suggestCapo(stageKeyRoot, transposeChord, soundingChords);
   // Capo del arreglo de la banda (dato de la canción), válido sólo en el tono
   // original: si se transpone, el capo fijo dejaría de tener sentido.
-  const arrangementCapo = chordSemis === 0 && song.capo != null ? song.capo : null;
+  const arrangementCapo = semis === 0 && chordSemis === semis && song.capo != null ? song.capo : null;
   const autoCapo = arrangementCapo ?? suggestion.capo;
   const autoRoot = shapeForCapo(stageKeyRoot, autoCapo, transposeChord);
   const override = state.capoOverrides?.[keyFor(song)];
@@ -4871,7 +5052,12 @@ function renderStage() {
           soundingMeasures: block.measures,
           occurrences: block.occurrences,
           isEdited: (mi) => block.occurrences.some((si) => measureStore.has(song.id, si, mi)),
-          onEdit: (bar, mi, sounding) => openMeasureEditor(bar, { song, chordSemis, occurrences: block.occurrences, measureIndex: mi, sounding })
+          onEdit: (bar, mi, sounding) => {
+            const si = block.occurrences[0];
+            const original = measureDegreesForEdit(song.sections, editsAsDegrees(song), si, mi)
+              ?? sounding.map((chord) => (chord === "N.C." ? "N.C." : chordToDegreeToken(chord, stageKeyRoot)));
+            openMeasureEditor(bar, { song, occurrences: block.occurrences, measureIndex: mi, original });
+          }
         }
       );
       li.id = `block-${block.id}`;
@@ -4925,9 +5111,9 @@ function renderScaleRail(song, semis) {
   const table = document.createElement("table");
   const caption = document.createElement("caption");
   caption.className = "hint";
-  caption.textContent = "Grado y acorde";
+  caption.textContent = "Grado, acorde y relativa";
   const head = document.createElement("thead");
-  head.innerHTML = `<tr><th scope="col">Grado</th><th scope="col">Acorde</th></tr>`;
+  head.innerHTML = `<tr><th scope="col">Grado</th><th scope="col">Acorde</th><th scope="col">Relativa</th></tr>`;
   const body = document.createElement("tbody");
   for (const row of scaleDegrees(key, spelling)) {
     const tr = document.createElement("tr");
@@ -4937,7 +5123,10 @@ function renderScaleRail(song, semis) {
     const note = document.createElement("td");
     note.className = "note";
     note.textContent = row.note;
-    tr.append(degree, note);
+    const relative = document.createElement("td");
+    relative.className = "rel";
+    relative.textContent = row.relative;
+    tr.append(degree, note, relative);
     body.appendChild(tr);
   }
   table.append(caption, head, body);
@@ -5592,20 +5781,24 @@ function rememberStageScroll(fn) {
   el.stageView.scrollTop = sy;
 }
 
-function chartChordSpelling(song) {
+function editsAsDegrees(song) {
+  const edits = measureStore.forSong(song.id);
+  if (!edits) return null;
   const key = song.chartKey || song.assignedKey;
-  return FLAT_KEYS.has(key) ? "flat" : "sharp";
+  const out = {};
+  for (const [si, measures] of Object.entries(edits)) {
+    out[si] = {};
+    for (const [mi, chords] of Object.entries(measures)) {
+      out[si][mi] = chords.map((token) => {
+        if (token === "N.C." || DEGREE_RE.test(token)) return token;
+        return chordToDegreeToken(token, key) || token;
+      });
+    }
+  }
+  return out;
 }
 
-function degreesToChart(degrees, chordSemis, song) {
-  const key = stageKeyRoot;
-  const sounding = degrees.map((token) => degreeToChord(withDiatonicQuality(token), key));
-  if (!chordSemis) return sounding;
-  const spelling = chartChordSpelling(song);
-  return sounding.map((chord) => chord === "N.C." ? chord : transposeChord(chord, -chordSemis, spelling));
-}
-
-function openMeasureEditor(bar, { song, chordSemis, occurrences, measureIndex, sounding }) {
+function openMeasureEditor(bar, { song, occurrences, measureIndex, original }) {
   bar.classList.add("editing");
   bar.removeAttribute("role");
   bar.tabIndex = -1;
@@ -5613,10 +5806,10 @@ function openMeasureEditor(bar, { song, chordSemis, occurrences, measureIndex, s
   form.className = "measure-edit";
   const input = document.createElement("input");
   input.type = "text";
-  input.value = sounding.map((chord) => chord === "N.C." ? "N.C." : chordToDegree(chord, stageKeyRoot)).join(" ");
+  input.value = original.map((token) => degreeEditLabel(token)).join(" ");
   input.spellcheck = false;
   input.autocomplete = "off";
-  input.placeholder = "1 5 6 4";
+  input.placeholder = "1 5 6 4 · 57 b7m";
   input.setAttribute("aria-label", "Grados del compás, separados por espacios");
   const err = document.createElement("p");
   err.className = "err";
@@ -5632,13 +5825,13 @@ function openMeasureEditor(bar, { song, chordSemis, occurrences, measureIndex, s
       input.focus();
       return;
     }
-    const stored = degreesToChart(parsed.degrees, chordSemis, song);
+    const stored = parsed.degrees.map((token) => withDiatonicQuality(token));
     const edits = structuredClone(measureStore.forSong(song.id) ?? {});
     const unchanged = (si) => {
-      const original = song.sections[si]?.measures?.[measureIndex];
-      return Array.isArray(original)
-        && original.length === stored.length
-        && original.every((chord, i) => chord === stored[i]);
+      const source = song.sections[si]?.measures?.[measureIndex];
+      return Array.isArray(source)
+        && source.length === stored.length
+        && source.every((token, index) => token === stored[index]);
     };
     for (const si of occurrences) {
       const key = String(si);
