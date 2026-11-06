@@ -8,3 +8,5 @@ public/
 *.tsbuildinfo
 *.local
 .DS_Store
+
+.superpowers/
