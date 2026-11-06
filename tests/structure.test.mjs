@@ -2,7 +2,7 @@ import test from "node:test";
 import assert from "node:assert/strict";
 import { extractInlineModule, indexHtmlUrl } from "./helpers/extract-inline-module.mjs";
 
-const { songStructure, structureSummary, chunkMeasures, repeatedPatternSpans, BARS_PER_LINE_OPTIONS, applyMeasureEdits } = await extractInlineModule(indexHtmlUrl, "structure-module");
+const { songStructure, structureSummary, chunkMeasures, repeatedPatternSpans, BARS_PER_LINE_OPTIONS, applyMeasureEdits, measureDegreesForEdit } = await extractInlineModule(indexHtmlUrl, "structure-module");
 const { setlists } = await extractInlineModule(indexHtmlUrl, "content-module");
 
 const song = (title) => setlists.flatMap((s) => s.songs).find((s) => s.title === title);
@@ -151,6 +151,15 @@ test("applyMeasureEdits replaces only the edited bars and leaves the source unto
   assert.deepEqual(sections[0].measures, [["G"], ["D", "C"]]);
   assert.equal(applyMeasureEdits(sections, null), sections);
   assert.deepEqual(applyMeasureEdits(sections, { 0: { 3: ["E"] } })[0].measures, sections[0].measures);
+});
+
+test("measureDegreesForEdit prefers saved edits including out-of-scale degrees", () => {
+  const sections = [{ measures: [["1"], ["6m"], ["4"], ["1", "2m"]] }];
+  const edits = { 0: { 0: ["1", "b3"] } };
+  assert.deepEqual(measureDegreesForEdit(sections, edits, 0, 0), ["1", "b3"]);
+  assert.deepEqual(measureDegreesForEdit(sections, null, 0, 0), ["1"]);
+  assert.deepEqual(measureDegreesForEdit(sections, edits, 0, 1), ["6m"]);
+  assert.equal(measureDegreesForEdit(sections, edits, 0, 9), null);
 });
 
 test("every song defaults to 4 bars per line", () => {
