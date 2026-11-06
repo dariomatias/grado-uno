@@ -5913,7 +5913,48 @@ function openMeasureEditor(bar, { song, occurrences, measureIndex, original }) {
     button("Guardar", save),
     button("Cancelar", cancel)
   );
-  form.append(input, err, actions);
+  const paletteKey = stageKeyRoot;
+  const paletteMode = FLAT_KEYS.has(paletteKey) ? "flat" : undefined;
+  const palette = document.createElement("div");
+  palette.className = "measure-edit-palette";
+  palette.setAttribute("aria-label", "Podés agregar grados");
+  const paletteTitle = document.createElement("p");
+  paletteTitle.className = "palette-title";
+  paletteTitle.textContent = "Podés agregar";
+  palette.appendChild(paletteTitle);
+  for (const row of editPaletteChips(paletteKey, paletteMode)) {
+    const rowEl = document.createElement("div");
+    rowEl.className = "palette-row";
+    rowEl.dataset.row = row.id;
+    const lab = document.createElement("p");
+    lab.className = "palette-row-label";
+    lab.textContent = row.label;
+    const chips = document.createElement("div");
+    chips.className = "palette-chips";
+    for (const chip of row.chips) {
+      const btn = document.createElement("button");
+      btn.type = "button";
+      btn.className = "chip";
+      btn.dataset.token = chip.token;
+      btn.setAttribute("aria-label", `Agregar ${chip.token}, ${chip.chord}`);
+      btn.append(chip.token + " ");
+      const chordSpan = document.createElement("span");
+      chordSpan.className = "chord";
+      chordSpan.textContent = chip.chord;
+      btn.appendChild(chordSpan);
+      btn.addEventListener("click", (e) => {
+        e.preventDefault();
+        e.stopPropagation();
+        input.value = appendDegreeToken(input.value, chip.token);
+        err.hidden = true;
+        input.focus();
+      });
+      chips.appendChild(btn);
+    }
+    rowEl.append(lab, chips);
+    palette.appendChild(rowEl);
+  }
+  form.append(input, palette, err, actions);
   form.addEventListener("submit", (e) => {
     e.preventDefault();
     save();

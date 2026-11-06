@@ -47,6 +47,10 @@ test("a measure can be edited and the chord diagram no longer opens", () => {
   assert.match(html, /worship-setlist:measures:v1/);
   assert.match(html, /Editar compás/);
   assert.match(html, /Compás guardado/);
+  assert.match(html, /editPaletteChips/);
+  assert.match(html, /appendDegreeToken/);
+  assert.match(html, /measure-edit-palette/);
+  assert.match(html, /Podés agregar/);
   assert.match(html, /voicings-module:start/);
   assert.match(html, /Capo sugerido/);
   assert.doesNotMatch(html, /id="chordPopover"/);
@@ -125,6 +129,8 @@ test("the scale rail lists degrees beside the chart and follows the capo shapes"
   assert.match(html, /position: sticky/);
   assert.match(html, /shapeForCapo\(sounding, stageCapo, transposeChord\)/);
   assert.match(html, /Capo \$\{stageCapo\} · suena en \$\{sounding\}/);
+  assert.match(html, /Relativa/);
+  assert.match(html, /row\.relative/);
 });
 
 test("edits sync to the shared Firestore library after sign-in", () => {
