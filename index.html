@@ -362,6 +362,54 @@
       .measure-edit .err { margin: 0; font-size: .75rem; font-weight: 600; }
       .edit-actions { display: flex; flex-wrap: wrap; gap: 4px; }
       .edit-actions button { font-size: .75rem; padding: 4px 8px; }
+      .measure-edit-palette {
+        border: 1px solid var(--gold);
+        border-radius: var(--radius);
+        background: var(--panel);
+        padding: 8px;
+        display: flex;
+        flex-direction: column;
+        gap: 6px;
+      }
+      .measure-edit-palette .palette-title {
+        margin: 0;
+        font-size: .72rem;
+        font-weight: 700;
+        color: var(--gold-strong);
+        text-align: center;
+      }
+      .measure-edit-palette .palette-row-label {
+        margin: 0;
+        font-size: .65rem;
+        color: var(--muted);
+        font-weight: 600;
+      }
+      .measure-edit-palette .palette-chips {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 4px;
+      }
+      .measure-edit-palette button.chip {
+        font: inherit;
+        font-size: .75rem;
+        font-weight: 700;
+        padding: 3px 8px;
+        border: 1px solid var(--border);
+        border-radius: 999px;
+        background: var(--bg);
+        color: var(--text);
+        cursor: pointer;
+      }
+      .measure-edit-palette .palette-row[data-row="borrowed"] button.chip,
+      .measure-edit-palette .palette-row[data-row="qualities"] button.chip {
+        border-color: var(--gold);
+        background: color-mix(in srgb, var(--gold) 12%, var(--bg));
+      }
+      .measure-edit-palette button.chip .chord {
+        font-weight: 600;
+        color: var(--muted);
+        margin-left: 3px;
+      }
       .capo-hint { color: var(--gold-strong); }
       /* Grado de la escala como subíndice de cada acorde */
       .chord sub.deg {
