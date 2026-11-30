@@ -11,8 +11,8 @@ test("normalizeText ignores accents and case", () => {
 });
 
 test("catalog lists every song once, alphabetically, with its appearances", () => {
-  assert.equal(catalog.length, 96);
-  assert.equal(catalog.reduce((n, it) => n + it.appearances.length, 0), 128);
+  assert.equal(catalog.length, 108);
+  assert.equal(catalog.reduce((n, it) => n + it.appearances.length, 0), 197);
   const titles = catalog.map((it) => it.title);
   assert.deepEqual(titles, [...titles].sort((a, b) => a.localeCompare(b, "es", { sensitivity: "base" })));
   const jubilo = catalog.find((it) => it.id === "jubilo");
@@ -36,7 +36,7 @@ test("search matches title or artist without accents or case", () => {
   assert.deepEqual(filterCatalog(catalog, { query: "JÚBILO" }).map((it) => it.title), ["Júbilo"]);
   assert.ok(filterCatalog(catalog, { query: "elevation" }).length >= 3);
   assert.equal(filterCatalog(catalog, { query: "zzz" }).length, 0);
-  assert.equal(filterCatalog(catalog, {}).length, 96);
+  assert.equal(filterCatalog(catalog, {}).length, 108);
 });
 
 test("an undated song is in the general catalog and on no meeting", () => {
@@ -49,14 +49,13 @@ test("an undated song is in the general catalog and on no meeting", () => {
   assert.equal(filterCatalog(withLibrary, { setlistId: "2026-10-09" }).some((it) => it.id === "sin-fecha"), false);
 });
 
-test("Encuéntrame otra vez is in the catalog and on no setlist", () => {
+test("Encuéntrame otra vez is charted and plays in F on 13 de noviembre", () => {
   const otra = catalog.find((it) => it.id === "encuentreme-otra-vez");
   assert.equal(otra.title, "Encuéntrame otra vez");
   assert.equal(otra.assignedKey, "D");
   assert.equal(otra.hasChart, true);
-  assert.deepEqual(otra.appearances, []);
-  assert.equal(setlists.some((sl) => sl.songs.some((s) => s.id === "encuentreme-otra-vez")), false);
-  assert.equal(filterCatalog(catalog, { setlistId: "2026-10-09" }).some((it) => it.id === "encuentreme-otra-vez"), false);
+  assert.deepEqual(otra.appearances.map((a) => [a.setlistId, a.assignedKey]), [["2026-11-13", "F"]]);
+  assert.equal(filterCatalog(catalog, { setlistId: "2026-11-13" }).some((it) => it.id === "encuentreme-otra-vez"), true);
 });
 
 test("Praise is listed once, as Alabar on 9 de octubre, and Lavado keeps both keys", () => {
@@ -64,11 +63,15 @@ test("Praise is listed once, as Alabar on 9 de octubre, and Lavado keeps both ke
   assert.equal(praise.title, "Praise");
   assert.deepEqual(praise.aliases, ["Alabar"]);
   assert.ok(filterCatalog(catalog, { query: "alabar" }).some((it) => it.id === "praise"));
-  assert.deepEqual(praise.appearances.map((a) => [a.setlistId, a.assignedKey]), [["2026-10-09", "C"]]);
+  assert.deepEqual(praise.appearances.map((a) => [a.setlistId, a.assignedKey]), [
+    ["2026-10-09", "C"],
+    ["2026-11-06", "B"]
+  ]);
   const lavado = catalog.find((it) => it.id === "lavado");
   assert.deepEqual(lavado.appearances.map((a) => [a.setlistId, a.assignedKey]), [
     ["2026-09-13", "B"],
-    ["2026-10-09", "D"]
+    ["2026-10-09", "D"],
+    ["2026-11-15", "Bb"]
   ]);
 });
 
@@ -111,10 +114,33 @@ test("reunion options stay in date order and follow the other filters", () => {
 test("filters by key, setlist and chart availability, combined", () => {
   assert.equal(filterCatalog(catalog, { setlistId: "2026-09-27" }).length, 7);
   const pending = filterCatalog(catalog, { status: "pending" }).map((it) => it.title);
-  assert.equal(pending.length, 46);
-  assert.ok(pending.includes("Clamo a Dios"));
-  assert.ok(pending.includes("Nada es imposible"));
-  assert.equal(filterCatalog(catalog, { status: "chart" }).length, 50);
+  assert.equal(pending.length, 36);
+  assert.ok(pending.includes("Jesús es"));
+  assert.ok(pending.includes("Rey de mi corazón"));
+  assert.ok(pending.includes("Santo (UPPERROOM)"));
+  assert.ok(!pending.includes("Clamo a Dios"));
+  assert.ok(!pending.includes("Nada es imposible"));
+  assert.ok(!pending.includes("Pertenezco a Cristo"));
+  assert.ok(!pending.includes("Lo que veo"));
+  assert.ok(!pending.includes("Autoridad"));
+  assert.ok(!pending.includes("Tumbas a jardines"));
+  assert.ok(!pending.includes("Mi testimonio"));
+  assert.ok(!pending.includes("Digno (Worthy)"));
+  assert.ok(!pending.includes("Lo harás otra vez"));
+  assert.ok(!pending.includes("No one"));
+  assert.ok(!pending.includes("Mi esperanza está en Jesús"));
+  assert.ok(!pending.includes("Algo nuevo viene"));
+  assert.ok(!pending.includes("No vas a parar"));
+  assert.ok(!pending.includes("Te lo entrego todo"));
+  assert.ok(!pending.includes("Este es el día"));
+  assert.ok(!pending.includes("Tú proveerás"));
+  assert.ok(!pending.includes("Milagroso"));
+  assert.ok(!pending.includes("Es nuestro Dios"));
+  assert.ok(!pending.includes("Cordero y el León"));
+  assert.ok(!pending.includes("Primer amor"));
+  assert.ok(!pending.includes("Vive"));
+  assert.ok(!pending.includes("El Vive"));
+  assert.equal(filterCatalog(catalog, { status: "chart" }).length, 72);
   const inD = filterCatalog(catalog, { key: "D" });
   assert.ok(inD.every((it) => it.appearances.some((a) => a.assignedKey === "D") || (it.appearances.length === 0 && it.assignedKey === "D")));
   assert.ok(inD.some((it) => it.title === "Júbilo"));

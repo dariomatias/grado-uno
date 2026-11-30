@@ -103,8 +103,8 @@
       header.app .theme select { min-height: 44px; }
       #accountButton { max-width: 14rem; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
       main { padding: 16px; max-width: 1100px; margin: 0 auto; }
-      /* Escenario ~15% más ancho cuando hay espacio; home/setlist siguen en 1100. */
-      main:has(#stageView:not([hidden])) { max-width: 1265px; }
+      /* Escenario más ancho (~38% sobre 1100); home/setlist siguen en 1100. */
+      main:has(#stageView:not([hidden])) { max-width: 1518px; }
       #statusMessage {
         position: fixed; bottom: 0; left: 0; right: 0; margin: 0;
         background: var(--panel); border-top: 1px solid var(--border);
@@ -115,7 +115,16 @@
 
       .meeting-picker {
         display: flex; align-items: center; gap: 10px; margin-bottom: 16px; font-weight: 600;
+        flex-wrap: wrap;
       }
+      #spotifyPlaylistLink {
+        text-decoration: none; font-weight: 600; white-space: nowrap;
+      }
+      #spotifyPlaylistLink[hidden] { display: none !important; }
+      .setlist-spotify {
+        list-style: none; margin: 0 0 4px; padding: 0;
+      }
+      .setlist-spotify .actions { margin-top: 0; }
       .datepick { position: relative; flex: 1 1 280px; max-width: 320px; }
       #meetingSelect {
         width: 100%; text-align: left; background: var(--panel-2);
@@ -252,6 +261,9 @@
       .stage-layout {
         display: grid; grid-template-columns: minmax(0, 1fr) 11.5rem; gap: 16px; align-items: start;
       }
+      .stage-layout:has(.scale-rail.rel-collapsed) {
+        grid-template-columns: minmax(0, 1fr) 7rem;
+      }
       .scale-rail {
         position: sticky; top: 8px; z-index: 4;
         background: var(--panel); border: 1px solid var(--border); border-radius: var(--radius);
@@ -259,6 +271,10 @@
       }
       .scale-rail h3 { margin: 0 0 2px; font-size: .85rem; text-align: center; color: var(--gold-strong); }
       .scale-rail .hint { margin: 0 0 8px; text-align: center; font-size: .72rem; line-height: 1.3; }
+      .scale-rail .scale-rel-toggle {
+        display: block; width: 100%; margin: 0 0 8px; padding: 6px 8px; min-height: 36px;
+        font-size: .72rem; font-weight: 600;
+      }
       .scale-rail table { width: 100%; border-collapse: collapse; font-variant-numeric: tabular-nums; }
       .scale-rail caption { caption-side: top; text-align: center; padding-bottom: 6px; }
       .scale-rail th { font-size: .7rem; font-weight: 600; color: var(--muted); text-align: left; padding: 0 4px 4px; }
@@ -266,13 +282,17 @@
       .scale-rail td.deg { color: var(--muted); font-weight: 700; width: 1.6rem; }
       .scale-rail td.note { color: var(--gold-strong); font-weight: 700; font-size: 1.05rem; white-space: nowrap; }
       .scale-rail td.rel { color: var(--muted); font-weight: 600; font-size: .9rem; white-space: nowrap; }
+      .scale-rail.rel-collapsed .rel,
+      .scale-rail.rel-collapsed .rel-h { display: none; }
       @media (max-width: 720px) {
-        .stage-layout { grid-template-columns: 1fr; }
+        .stage-layout,
+        .stage-layout:has(.scale-rail.rel-collapsed) { grid-template-columns: 1fr; }
         .scale-rail { order: -1; top: 0; }
         .scale-rail table, .scale-rail tbody { display: block; }
         .scale-rail thead { position: absolute; width: 1px; height: 1px; overflow: hidden; clip: rect(0 0 0 0); }
         .scale-rail tr { display: inline-flex; align-items: baseline; gap: 4px; margin: 0 6px 6px 0; border: 1px solid var(--border); border-radius: 999px; padding: 2px 8px; }
         .scale-rail td { border: 0; padding: 2px 0; width: auto; }
+        .scale-rail.rel-collapsed tr .rel { display: none; }
       }
       .keyline { display: flex; gap: 10px; flex-wrap: wrap; align-items: center; margin: 10px 0; }
       .transpose-controls { display: flex; gap: 8px; flex-wrap: wrap; align-items: center; }
@@ -360,8 +380,21 @@
         border-radius: 6px; padding: 6px;
       }
       .measure-edit .err { margin: 0; font-size: .75rem; font-weight: 600; }
-      .edit-actions { display: flex; flex-wrap: wrap; gap: 4px; }
+      .edit-actions { display: flex; flex-wrap: wrap; gap: 4px; align-items: center; }
       .edit-actions button { font-size: .75rem; padding: 4px 8px; }
+      .edit-actions button.icon-btn {
+        min-width: 44px; min-height: 44px; padding: 8px;
+        display: inline-flex; align-items: center; justify-content: center;
+      }
+      .edit-actions button.icon-btn.danger {
+        color: var(--error);
+        border-color: color-mix(in srgb, var(--error) 45%, var(--border));
+      }
+      .edit-actions button.icon-btn.danger:hover { border-color: var(--error); }
+      .edit-actions button.icon-btn svg {
+        width: 18px; height: 18px; fill: none; stroke: currentColor;
+        stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+      }
       .measure-edit-palette {
         border: 1px solid var(--gold);
         border-radius: var(--radius);
@@ -488,6 +521,7 @@
               <div class="datepick-extra" id="dateExtra"></div>
             </div>
           </div>
+          <a id="spotifyPlaylistLink" class="badge" hidden target="_blank" rel="noopener noreferrer">Spotify</a>
         </div>
         <div id="tabpanel">
           <ol class="cards" id="songCards"></ol>
@@ -572,6 +606,22 @@ const LAVADO_VERSO = [...LAVADO_INTRO, ...LAVADO_INTRO, ...LAVADO_INTRO, ["C#"],
 const LAVADO_CORO = [["B5"], ["E2"], ["G#"], ["F#"]];
 const LAVADO_PUENTE = [["B"], ["E"], ["G#m"], ["E"]];
 
+// "Nadie" (No One): PDF oficial Elevation (números + acordes ES) en D, 136 BPM.
+// https://www.datocms-assets.com/60663/1664998192-noone_spanish_numbers.pdf
+// 1=D 4=G 5=A 6m=Bm 1/3=D/F# 5/1=A/D 5/4=A/G 5/7=A/C# 4/6=G/B 4/1=G/D
+const NADIE_INTRO = [["A/D", "D"], ["D"], ["A/G", "G"], ["G"]];
+const NADIE_VERSO = [["D"], ["A"], ["G"], ["D"], ["A", "G"], ["Bm"], ["G"], ["D/F#"], ["A", "G"]];
+const NADIE_CORO = [
+  ["D"], ["A"], ["G"], ["D"], ["A"], ["G"],
+  ["Bm"], ["A"], ["D/F#"], ["G"],
+  ["D"], ["A/C#"], ["G/B"], ["G"]
+];
+const NADIE_PUENTE = [["A/D"], ["D"], ["A/D"], ["G/D"], ["A/D"], ["G/D"], ["D"]];
+const NADIE_VAMP1 = [
+  ["A"], ["D"], ["A", "G/B"], ["D"], ["G"], ["D/F#", "Bm"], ["A", "G"], ["D"],
+  ["A"], ["D"], ["A", "G/B"], ["D"], ["G"], ["D/F#", "Bm"], ["A", "G"], ["D"]
+];
+
 // "El Nombre de Jesús" (chart en Db → D, +1). Bloques repetidos.
 const NOMBRE_JESUS_INSTR1 = [["Em"], ["G"], ["Em"], ["G"], ["Bm"], ["A"], ["Bm"], ["A"]];
 const NOMBRE_JESUS_CORO3 = [["Em", "G"], ["D", "Bm", "A"], ["Em", "G"], ["D", "Bm", "A"]];
@@ -633,12 +683,59 @@ const LINEUP_GROUPS = {
   "2026-10-31": "C",
   "2026-11-01": "A",
   "2026-11-06": "A",
+  "2026-11-07": "B",
+  "2026-11-08": "C",
+  "2026-11-13": "B",
+  "2026-11-14": "C",
+  "2026-11-15": "A",
+  "2026-11-20": "A",
+  "2026-11-22": "B",
+  "2026-11-27": "B",
+  "2026-11-29": "A",
   "ensayo-general": "A"
+};
+
+/** Playlists creadas en Spotify (nombre: CDF - Alabanza - DD/MM/YYYY). */
+const SPOTIFY_PLAYLISTS = {
+  "2026-09-04": "0lzrFJufEJcD4icru4P8pP",
+  "2026-09-13": "0pYhSBsllzJisIk3TLvbew",
+  "2026-09-18": "6JFFpKheCIjkZSTliGraol",
+  "2026-09-27": "6pIze20XhqUUx1v4OJ9cty",
+  "2026-10-02": "5hE0TufuOurLCLgiiETp54",
+  "2026-10-03": "5sj1BHZmCsGzQTqM9GLAIi",
+  "2026-10-04": "4iGHaYZwVvyU7nBRGB2012",
+  "2026-10-09": "0eWkUTYzAK154DC9hVolWk",
+  "2026-10-10": "6jwISag0f3jNUcwdeyL06u",
+  "2026-10-11": "5gl72csHLc3upjH5xdntye",
+  "2026-10-16": "1ZeJwDUybGRkMKPdWWMvhZ",
+  "2026-10-17": "1pFDxEARs3334oWaQaj7ZU",
+  "2026-10-18": "6FnryfIcQ1Pwaew7vt3pjj",
+  "2026-10-24": "3tM9ptMvzKYSwN2MZBCrfo",
+  "2026-10-25": "70i9Hh1Vp3oDeq8MB3mxiC",
+  "2026-10-30": "1i2o63Szh0L6XFVzNqYkzu",
+  "2026-10-31": "7bWkT79w8OMmvRWMcrcZAE",
+  "2026-11-01": "7fQFGAlVbnkdvlXvmBzWmz",
+  "2026-11-06": "75jFGdnVqUW3LubF4oAifj",
+  "2026-11-07": "08Sp0AAqic7e8Z3xUYlDkn",
+  "2026-11-08": "0OBt0mknCyjWqEUCoJVpf0",
+  "2026-11-13": "1ECgBZ6hEKVRqJiaQhv0Wq",
+  "2026-11-14": "4zWhWMjhtBipy1u8TanaoT",
+  "2026-11-15": "2lxjkCRc7iVgnsSVkYEQsA",
+  "2026-11-20": "3FBxAzkyvtceOMKgYxk04K",
+  "2026-11-22": "0IZiYiWjCrnJrK78gF23gD",
+  "2026-11-27": "7755bz7fjxjyiz7YIN3BF6",
+  "2026-11-29": "2MSD6eakuQ2r1rLrSLtlTp"
 };
 
 function assignLineupGroup(meeting) {
   const group = LINEUP_GROUPS[meeting.id];
-  return group ? { ...meeting, group } : meeting;
+  const playlistId = SPOTIFY_PLAYLISTS[meeting.id];
+  const next = group ? { ...meeting, group } : { ...meeting };
+  if (playlistId) {
+    next.spotifyPlaylistId = playlistId;
+    next.spotifyPlaylistUrl = `https://open.spotify.com/playlist/${playlistId}`;
+  }
+  return next;
 }
 
 const meetings = insertOctoberWeekends([
@@ -818,7 +915,7 @@ const meetings = insertOctoberWeekends([
         artist: "Elevation Español",
         sourceKey: "Db",
         capo: 2, // la banda la toca en formas de D (E − 2); la heurística sugeriría capo 4 en C
-        chartUrl: "https://www.cifraclub.com/elevation-worship/jehovah-feat-chris-brown/",
+        chartUrl: "https://www.elevationworship.com/music/jehovah",
         youtubeUrl: "https://www.youtube.com/watch?v=CBbSkDUrZds",
         youtubeVideoId: "CBbSkDUrZds",
         beatsPerMeasure: 4,
@@ -870,22 +967,38 @@ const meetings = insertOctoberWeekends([
           { type: "chorus", label: "Coro", cue: "Fui lavado en", repeats: 1, measures: LAVADO_CORO }
         ]
       }),
-      song("nadie", "Nadie", "G", {
+      // Nadie (No One). Chart oficial Elevation Worship Charts (CCLI 7193778):
+      // números + acordes ES en D, 136 BPM. 13/09 y 15/11 en G (+5); 11/10 en E (+2).
+      // https://www.elevationworship.com/music/nadie-no-one
+      // https://www.datocms-assets.com/60663/1664998192-noone_spanish_numbers.pdf
+      song("nadie", "Nadie", "D", {
         groups: ["A", "B"],
         artist: "Elevation Worship",
         sourceKey: "D",
-        chartUrl: "https://www.cifraclub.com/elevation-worship/nadie/",
+        chartUrl: "https://www.elevationworship.com/music/nadie-no-one",
         youtubeUrl: "https://www.youtube.com/watch?v=H7wWxol50zY",
         youtubeVideoId: "H7wWxol50zY",
         lyricsUrl: "https://www.worshiptogether.com/es/canciones/nadie-elevation-worship/",
         tempoBpm: 136,
         beatsPerMeasure: 4,
-        // BORRADOR normalizado a G desde worshiptogether (D). Revisar con Darío.
+        dates: [
+          { id: "2026-09-13", key: "G" },
+          { id: "2026-10-11", key: "E" },
+          { id: "2026-11-15", key: "G" }
+        ],
         sections: [
-          { type: "intro", label: "Intro", repeats: 1, measures: [["D/G", "G"], ["D/C", "C"]] },
-          { type: "verse", label: "Verso", cue: "Yahweh, santo eres", repeats: 2, measures: [["G"], ["D"], ["C"]] },
-          { type: "chorus", label: "Coro", cue: "No habrá otro Dios", repeats: 1, measures: [["G"], ["D"], ["C"], ["Em"], ["D"], ["G/B"], ["C"]] },
-          { type: "bridge", label: "Puente", cue: "Quién más nos llama", repeats: 2, measures: [["D/G", "G"], ["D/C", "C"]] }
+          { type: "intro", label: "Intro", repeats: 1, measures: [...NADIE_INTRO, ...NADIE_INTRO] },
+          { type: "verse", label: "Verso 1", cue: "Yahweh", repeats: 1, measures: NADIE_VERSO },
+          { type: "interlude", label: "Instrumental", repeats: 2, measures: NADIE_INTRO },
+          { type: "verse", label: "Verso", cue: "Yahweh", repeats: 1, measures: NADIE_VERSO },
+          { type: "chorus", label: "Coro", cue: "No habrá otro dios", repeats: 1, measures: NADIE_CORO },
+          { type: "interlude", label: "Instrumental", repeats: 2, measures: NADIE_INTRO },
+          { type: "verse", label: "Verso", cue: "Yahweh", repeats: 1, measures: NADIE_VERSO },
+          { type: "chorus", label: "Coro", cue: "No habrá otro dios", repeats: 1, measures: NADIE_CORO },
+          { type: "interlude", label: "Instrumental", repeats: 2, measures: NADIE_INTRO },
+          { type: "bridge", label: "Puente", cue: "Quién más nos llama", repeats: 8, measures: NADIE_PUENTE },
+          { type: "tag", label: "Vamp 1", cue: "No hay nadie más", repeats: 1, measures: NADIE_VAMP1 },
+          { type: "tag", label: "Vamp 2", cue: "Busqué y no encontré", repeats: 1, measures: [["D"], ["D"], ["D"], ["D"]] }
         ]
       }),
       song("quien-mas", "Quién Más", "G", {
@@ -1034,7 +1147,7 @@ const meetings = insertOctoberWeekends([
         youtubeUrl: "https://www.youtube.com/watch?v=KTxfFEB8gAI",
         youtubeVideoId: "KTxfFEB8gAI",
         beatsPerMeasure: 4,
-        chartUrl: "https://www.cifraclub.com/elevation-worship/clamo-a-cristo/",
+        chartUrl: "https://www.elevationworship.com/music/o-come-to-the-altar",
         // BORRADOR: cifra indicada por Darío (2026-09-17), leída vía web; en F,
         // normalizada a E (-1) con el motor. Orden del chart. Sólo acordes. Revisar.
         sections: [
@@ -1092,7 +1205,10 @@ const meetings = insertOctoberWeekends([
           { type: "bridge", label: "Puente", cue: "Mi deleite está en", repeats: 1, measures: [["G#m"], ["E"], ["B"], ["F#"], ["C#m7"], ["G#m"], ["E"], ["B"], ["F#"], ["C#m7"]] },
           { type: "chorus", label: "Coro", cue: "No hay nadie como", repeats: 1, measures: [["G#m"], ["E"], ["B"], ["F#"], ["C#m"], ["G#m"], ["E"], ["B"], ["F#"], ["C#m"]] }
         ]
-      }),
+      ,
+    youtubeUrl: "https://www.youtube.com/watch?v=75IZ_VeCqkc",
+    youtubeVideoId: "75IZ_VeCqkc",
+  }),
       song("agnus-dei", "Agnus Dei", "E", {
         artist: "Michael W. Smith",
         sourceKey: "A",
@@ -1194,10 +1310,36 @@ const meetings = insertOctoberWeekends([
           { type: "chorus", label: "Otra vez…", cue: "Otra vez y otra", repeats: 1, measures: [["Db"], ["Eb"], ["Fm"], ["Db"], ["Db"], ["Eb"], ["Fm"]] }
         ]
       }),
-      song("clamo-a-dios", "Clamo a Dios", "D", {
+      // Clamo a Dios (Call God). Elevation Español / ASÍ SERÁ. Acordes de la
+      // versión EN (worshipchords) en C — Multitracks original C, 67.5 BPM.
+      // Servicio 15/11 en E (+4). Sólo acordes; letra ES en el arreglo.
+      song("clamo-a-dios", "Clamo a Dios", "C", {
         artist: "Elevation Español",
+        sourceKey: "C",
         youtubeUrl: "https://www.youtube.com/watch?v=kbQxsft9i94",
-        youtubeVideoId: "kbQxsft9i94"
+        youtubeVideoId: "kbQxsft9i94",
+        // Chart oficial Elevation (Call God): chords/numbers/lyrics en elevationworship.com.
+        chartUrl: "https://www.elevationworship.com/music/call-god",
+        tempoBpm: 68,
+        dates: [
+          { id: "2026-09-27", key: "D" },
+          { id: "2026-10-18", key: "E" },
+          { id: "2026-11-15", key: "E" }
+        ],
+        sections: [
+          { type: "intro", label: "Intro", repeats: 1, measures: [["F"], ["Dm"], ["C"], ["C"]] },
+          { type: "verse", label: "Verso 1", cue: "Cuán dulce es confiar", repeats: 1, measures: [["C", "F"], ["C/E", "F", "G"], ["Am", "F"], ["C/E", "Dm", "G", "C", "C"]] },
+          { type: "chorus", label: "Coro", cue: "Clamo al que siempre", repeats: 1, measures: [["C", "Dm", "C/E", "F"], ["C", "Dm", "C/E", "F"], ["Am", "G", "F", "C/E", "Dm"], ["C", "Dm", "Am", "G", "F", "Dm"]] },
+          { type: "interlude", label: "Giro", repeats: 1, measures: [["C"]] },
+          { type: "verse", label: "Verso 2", cue: "Alabo al que salvó", repeats: 1, measures: [["C", "F"], ["C/E", "F", "G"], ["Am", "G", "F"], ["C/E", "Dm", "G", "C", "C"]] },
+          { type: "chorus", label: "Coro", cue: "Clamo al que siempre", repeats: 1, measures: [["C", "Dm", "C/E", "F"], ["C", "Dm", "C/E", "F"], ["Am", "G", "F", "C/E", "Dm"], ["C", "Dm", "Am", "G", "F", "Dm"]] },
+          { type: "interlude", label: "Interludio", repeats: 1, measures: [["C"], ["C"], ["F/C"], ["F/C"], ["C"], ["C"], ["F/C"], ["F/C"]] },
+          { type: "bridge", label: "Puente 1", cue: "Clamo a Dios en el", repeats: 1, measures: [["C"], ["F/C"], ["C"], ["F/C"], ["C"], ["F/C"], ["C/E"], ["F"]] },
+          { type: "bridge", label: "Puente 2", cue: "Clamo a Dios en el", repeats: 1, measures: [["C"], ["Dm"], ["C/E"], ["F"], ["C"], ["Dm"], ["Am", "G"], ["F", "C/E", "Dm"]] },
+          { type: "chorus", label: "Coro", cue: "Clamo al que siempre", repeats: 1, measures: [["C", "Dm", "C/E", "F"], ["C", "Dm", "C/E", "F"], ["Am", "G", "F", "C/E", "Dm"], ["Am", "G", "F", "C/E", "Dm"], ["Am", "G", "F", "C/E", "Dm"], ["C", "Dm", "Am", "G", "F", "Dm"]] },
+          { type: "bridge", label: "Puente 2", cue: "Clamo a Dios en el", repeats: 1, measures: [["C"], ["Dm"], ["C/E"], ["F"], ["C"], ["Dm"], ["Am", "G"], ["F", "C/E", "Dm"]] },
+          { type: "bridge", label: "Puente 3", cue: "Clamo al Dios que me", repeats: 1, measures: [["C"], ["Dm"], ["C/E"], ["F"], ["C/G"], ["Dm"], ["C/E"], ["F", "C/E", "Dm"]] }
+        ]
       }),
       // Es Él: grados dictados por Darío (2026-09-21) sobre el tono original Bb.
       song("es-el", "Es Él", "Bb", {
@@ -1501,6 +1643,158 @@ const meetings = insertOctoberWeekends([
     songs: []
   },
   {
+    // Grupo A, domingo 15/11/2026. Orden y tonos de la planilla.
+    id: "2026-11-15",
+    label: "15/11/2026",
+    shortLabel: "15/11/2026",
+    date: "2026-11-15",
+    lineup: [
+      { id: "lo-que-veo", key: "E" },
+      { id: "lavado", key: "Bb" },
+      { id: "nadie", key: "G" },
+      { id: "clamo-a-dios", key: "E" },
+      { id: "como-no-voy-a-creer", key: "E" },
+      { id: "ver-la-victoria", key: "A" },
+      { id: "mi-esperanza-esta-en-jesus", key: "G" }
+    ],
+    songs: []
+  },
+  {
+    // Grupo B, sábado 07/11/2026. Orden y tonos de la planilla.
+    id: "2026-11-07",
+    label: "07/11/2026",
+    shortLabel: "07/11/2026",
+    date: "2026-11-07",
+    lineup: [
+      { id: "todo-es-posible", key: "D" },
+      { id: "por-siempre-te-alabare", key: "D" },
+      { id: "dios-esta-aqui", key: "D" },
+      { id: "al-que-esta-sentado", key: "A" },
+      { id: "rey-de-mi-corazon", key: "A" },
+      { id: "clamo-a-cristo", key: "D" },
+      { id: "mi-corazon-es-tuyo", key: "Bb" }
+    ],
+    songs: []
+  },
+  {
+    // Grupo C, domingo 08/11/2026. Orden y tonos de la planilla.
+    id: "2026-11-08",
+    label: "08/11/2026",
+    shortLabel: "08/11/2026",
+    date: "2026-11-08",
+    lineup: [
+      { id: "eres-libre", key: "G" },
+      { id: "en-ti-estoy-firme", key: "C" },
+      { id: "en-tu-mover", key: "C" },
+      { id: "dios-de-avivamiento", key: "F", title: "Dios de avivamiento - Con todo" },
+      { id: "te-lo-entrego-todo", key: "C" },
+      { id: "digno-worthy", key: "C" },
+      { id: "pertenezco-a-cristo", key: "E" }
+    ],
+    songs: []
+  },
+  {
+    // Grupo B, viernes 13/11/2026. Orden y tonos de la planilla.
+    id: "2026-11-13",
+    label: "13/11/2026",
+    shortLabel: "13/11/2026",
+    date: "2026-11-13",
+    lineup: [
+      { id: "a-ti-adoramos", key: "D" },
+      { id: "manos-hacia-el-cielo", key: "C" },
+      { id: "una-y-otra-vez", key: "F" },
+      { id: "encuentreme-otra-vez", key: "F" },
+      { id: "mismo-dios", key: "F" },
+      { id: "aleluya", key: "F" },
+      { id: "no-volvere-atras", key: "C" }
+    ],
+    songs: []
+  },
+  {
+    // Grupo C, sábado 14/11/2026. Orden y tonos de la planilla.
+    id: "2026-11-14",
+    label: "14/11/2026",
+    shortLabel: "14/11/2026",
+    date: "2026-11-14",
+    lineup: [
+      { id: "mi-testimonio", key: "A" },
+      { id: "gracias-dios", key: "E" },
+      { id: "en-tu-mover", key: "E" },
+      { id: "para-siempre-cristo", key: "E" },
+      { id: "deseo-eterno", key: "E" },
+      { id: "give-me-jesus", key: "E" },
+      { id: "primer-amor", key: "A" }
+    ],
+    songs: []
+  },
+  {
+    // Grupo A, viernes 20/11/2026. Orden y tonos de la planilla.
+    id: "2026-11-20",
+    label: "20/11/2026",
+    shortLabel: "20/11/2026",
+    date: "2026-11-20",
+    lineup: [
+      { id: "jesus-es", key: "F" },
+      { id: "todo-es-posible", key: "A" },
+      { id: "creere", key: "D" },
+      { id: "el-nombre-de-jesus", key: "D" },
+      { id: "clamo-a-cristo", key: "G" },
+      { id: "no-hay-otro-nombre", key: "G" },
+      { id: "digno-worthy", key: "C" }
+    ],
+    songs: []
+  },
+  {
+    // Grupo B, domingo 22/11/2026. Orden y tonos de la planilla (6 canciones).
+    id: "2026-11-22",
+    label: "22/11/2026",
+    shortLabel: "22/11/2026",
+    date: "2026-11-22",
+    lineup: [
+      { id: "tumbas-a-jardines", key: "A" },
+      { id: "toda-lengua-y-toda-nacion", key: "D", title: "Toda lengua y nación" },
+      { id: "santo-upperroom", key: "D" },
+      { id: "mover-tu-corazon", key: "A" },
+      { id: "deseo-eterno", key: "A" },
+      { id: "siento-tu-amor", key: "A" }
+    ],
+    songs: []
+  },
+  {
+    // Grupo B, viernes 27/11/2026. Orden y tonos de la planilla.
+    id: "2026-11-27",
+    label: "27/11/2026",
+    shortLabel: "27/11/2026",
+    date: "2026-11-27",
+    lineup: [
+      { id: "nada-es-imposible", key: "G" },
+      { id: "mi-testimonio", key: "D" },
+      { id: "nadie", key: "E", title: "No one" },
+      { id: "give-me-jesus", key: "E" },
+      { id: "agradecido-estoy", key: "E" },
+      { id: "pertenezco-a-cristo", key: "E" },
+      { id: "mover-tu-corazon", key: "Bb" }
+    ],
+    songs: []
+  },
+  {
+    // Grupo A, domingo 29/11/2026. Orden y tonos de la planilla.
+    id: "2026-11-29",
+    label: "29/11/2026",
+    shortLabel: "29/11/2026",
+    date: "2026-11-29",
+    lineup: [
+      { id: "en-tu-mover", key: "C" },
+      { id: "theres-nothing-that-our-god-cant-do", key: "Ab", title: "No hay nada que Él no pueda" },
+      { id: "jehova", key: "E" },
+      { id: "clamo-a-dios", key: "E" },
+      { id: "tu-proveeras", key: "F" },
+      { id: "quien-mas", key: "G" },
+      { id: "autoridad", key: "B" }
+    ],
+    songs: []
+  },
+  {
     // Grupo A, domingo 18/10/2026. Las cifras quedan en la nota impresa.
     id: "2026-10-18",
     label: "18/10/2026",
@@ -1574,7 +1868,7 @@ function song(id, title, assignedKey, overrides = {}) {
     dates: [],
     groups: ["A"], // todas arrancan en A; pueden sumarse B y C
     lyricsUrl: null,
-    chartUrl: null, // enlace externo a la cifra/tablatura (Cifra Club); no se extrae contenido
+    chartUrl: null, // enlace externo a la partitura (Cifra Club o Elevation Charts); no se extrae contenido
     youtubeUrl: null,
     youtubeVideoId: null,
     tempoBpm: null,
@@ -1590,37 +1884,58 @@ function song(id, title, assignedKey, overrides = {}) {
   return merged;
 }
 
-// Praise / Alabar (Elevation Worship). Chart dictado en C el 2026-10-08.
-// Dos o tres acordes sobre el mismo verso comparten el compás.
-const PRAISE_CHORUS = [["Am", "F", "C"], ["G"]];
-const PRAISE_QUIET = [["Am"], ["F"], ["C", "G"]];
-const PRAISE_PART_A = [["C"], ["F2", "C"], ["G/B"], ["F2", "C"]];
+// Praise / Alaba. Chart oficial Elevation Worship Charts en A, 127 BPM
+// (PDF Alaba acordes ES, CCLI 7214314). 09/10 en C (−9); 06/11 en B (+2).
+// https://www.elevationworship.com/music/praise
+// https://www.datocms-assets.com/60663/1709137384-elevationworship_alaba_acordes.pdf
+const ALABA_CORO1 = [["F#m", "D", "A"], ["E"]];
+const ALABA_CORO2 = [["F#m", "D", "A"], ["E"], ["F#m"], ["D"], ["A"], ["E"], ["F#m", "D", "A", "E"]];
+const ALABA_TAG = [["F#m"], ["D"], ["A"], ["E"], ["F#m", "D", "A", "E"]];
+const ALABA_HIT = [["F#m"], ["A"], ["F#m", "D"], ["A"]];
+const ALABA_INTRO = [["F#m"], ["D"], ["A"], ["E"]];
+const ALABA_VERSO1 = [
+  ["A"], ["D/A", "A"], ["E", "D"], ["A"],
+  ["A"], ["D/A", "A"], ["E/G#", "D"], ["A"]
+];
+const ALABA_VERSO2 = [
+  ["A"], ["D/A", "A"], ["E", "D"], ["A"],
+  ["A"], ["Dm/A", "A", "Bm", "A/C#"], ["E/G#", "D/F#"], ["A"]
+];
+const ALABA_PUENTE1 = [["A"], ["D/A"], ["E/A", "D/A"], ["A"], ["D/A"], ["E/A", "D/A"]];
+const ALABA_PUENTE2 = [["A"], ["Bm"], ["F#m", "D"], ["A"], ["Bm"], ["E/G#", "E"]];
 
-const praise = song("praise", "Praise", "C", {
+const praise = song("praise", "Praise", "A", {
   artist: "Elevation Worship, Brandon Lake, Chris Brown, Chandler Moore",
-  sourceKey: "C",
-  chartUrl: "https://www.cifraclub.com/elevation-worship/praise-feat-brandon-lake-chris-brown-chandler-moore/",
-  dates: [{ id: "2026-10-09", key: "C", title: "Alabar" }],
+  sourceKey: "A",
+  tempoBpm: 127,
+  chartUrl: "https://www.elevationworship.com/music/alaba",
+  dates: [
+    { id: "2026-10-09", key: "C", title: "Alabar" },
+    { id: "2026-11-06", key: "B", title: "Alabar" }
+  ],
   sections: [
-    { type: "tag", label: "Refrão", cue: "Let everything that", repeats: 1, measures: [["C"]] },
-    { type: "verse", label: "First Part", cue: "I'll praise in the", repeats: 1, measures: PRAISE_PART_A },
-    { type: "verse", label: "Second Part", cue: "I'll praise when", repeats: 1, measures: [["C"], ["F2", "C"], ["G/B"], ["F", "C"]] },
-    { type: "prechorus", label: "Pre-Chorus", cue: "As long as I'm", repeats: 1, measures: [["G"], ["F"]] },
-    { type: "chorus", label: "Chorus 1", cue: "Praise the Lord", repeats: 2, measures: PRAISE_CHORUS },
-    { type: "verse", label: "Third Part", cue: "I'll praise when I", repeats: 1, measures: [["C", "F2"], ["G", "C"], ["G/B", "F2"], ["C"]] },
-    { type: "verse", label: "Fourth Part", cue: "My praise is a", repeats: 1, measures: PRAISE_PART_A },
-    { type: "prechorus", label: "Pre-Chorus", cue: "As long as I'm", repeats: 1, measures: [["G"], ["F"]] },
-    { type: "chorus", label: "Chorus 1", cue: "Praise the Lord", repeats: 2, measures: PRAISE_CHORUS },
-    { type: "tag", label: "I won't be quiet", cue: "I won't be quiet", repeats: 1, measures: PRAISE_QUIET },
-    { type: "chorus", label: "Chorus 1", cue: "Praise the Lord", repeats: 1, measures: PRAISE_CHORUS },
-    { type: "interlude", label: "Interlude", repeats: 1, measures: [["G"], ["C"]] },
-    { type: "bridge", label: "Bridge", cue: "I'll praise 'cause You're", repeats: 2, measures: [["C"], ["Dm"], ["Am", "F"]] },
-    { type: "chorus", label: "Chorus", cue: "Praise the Lord", repeats: 4, measures: PRAISE_CHORUS },
-    { type: "tag", label: "Chorus 2", cue: "I won't be quiet", repeats: 3, measures: PRAISE_QUIET },
-    { type: "chorus", label: "Chorus 2", cue: "I won't be quiet", repeats: 1, measures: PRAISE_CHORUS },
-    { type: "outro", label: "Final", repeats: 2, measures: PRAISE_CHORUS }
+    { type: "instrumental", label: "Hits", repeats: 1, measures: ALABA_HIT },
+    { type: "intro", label: "Intro", repeats: 1, measures: [...ALABA_INTRO, ...ALABA_INTRO, ...ALABA_INTRO, ["F#m"], ["D"], ["E"], ["E"]] },
+    { type: "tag", label: "Vamp", cue: "Que toda la creación", repeats: 1, measures: [["A"], ["A"]] },
+    { type: "verse", label: "Verso 1", cue: "Te alabo en el", repeats: 1, measures: ALABA_VERSO1 },
+    { type: "prechorus", label: "Pre-coro 1", cue: "Mientras tenga aliento", repeats: 1, measures: [["E"], ["D"]] },
+    { type: "chorus", label: "Coro 1", cue: "Alaba a Dios", repeats: 1, measures: [...ALABA_CORO1, ...ALABA_CORO1] },
+    { type: "verse", label: "Verso 2", cue: "Te alabo al sentirlo", repeats: 1, measures: ALABA_VERSO2 },
+    { type: "prechorus", label: "Pre-coro 2", cue: "Mientras tenga aliento", repeats: 1, measures: [["E"], ["D", "E"]] },
+    { type: "chorus", label: "Coro 2", cue: "Alaba a Dios", repeats: 1, measures: ALABA_CORO2 },
+    { type: "interlude", label: "Instrumental", repeats: 2, measures: [["F#m", "D"], ["A", "E/G#"], ["F#m", "D"], ["A", "E"]] },
+    { type: "bridge", label: "Puente 1", cue: "Alabo al que reina", repeats: 1, measures: ALABA_PUENTE1 },
+    { type: "bridge", label: "Puente 2", cue: "Alabo al que reina", repeats: 1, measures: ALABA_PUENTE2 },
+    { type: "chorus", label: "Coro 1", cue: "Alaba a Dios", repeats: 2, measures: [...ALABA_CORO1, ...ALABA_CORO1] },
+    { type: "tag", label: "Tag", cue: "No me detengo", repeats: 2, measures: ALABA_TAG },
+    { type: "interlude", label: "Instrumental", repeats: 4, measures: ALABA_INTRO },
+    { type: "tag", label: "Vamp", cue: "Que toda la creación", repeats: 1, measures: [["A"], ["A"]] },
+    { type: "interlude", label: "Instrumental final", repeats: 4, measures: [["A"], ["G"], ["D"], ["F"], ["A"], ["G"], ["D/F#"], ["Dm/F"]] }
   ]
-});
+,
+    youtubeUrl: "https://www.youtube.com/watch?v=f2oxGYpuLkw",
+    youtubeVideoId: "f2oxGYpuLkw",
+  });
 
 // Quién dices que soy (Who You Say I Am). Worship Together, clave G, 58 BPM.
 // Acordes de una misma línea comparten el compás. Sólo acordes.
@@ -1678,7 +1993,10 @@ const fuegoDeDios = song("fuego-de-dios", "Fuego de Dios", "F#", {
     { type: "bridge", label: "Ponte", cue: "Fuego de Dios", repeats: 1, measures: [["F#", "B/F#", "D#m/F#"], ["B/F#", "F#"]] },
     { type: "outro", label: "Final", cue: "Tu corazón", repeats: 1, measures: [["F#", "B", "D#m"], ["B"]] }
   ]
-});
+,
+    youtubeUrl: "https://www.youtube.com/watch?v=A_G-SWWulAA",
+    youtubeVideoId: "A_G-SWWulAA",
+  });
 
 // Amor Como Fuego (Hillsong UNITED). Cifra Club, PDF del 2026-10-08, escrita en E.
 // El viernes 9 suena en Bb. Un acorde por compás; los que comparten verso van juntos.
@@ -1702,29 +2020,33 @@ const amorEsComoFuego = song("amor-es-como-fuego", "Amor es como fuego", "E", {
   ]
 });
 
-// Encuéntrame Otra Vez (Elevation Worship). Cifra Club, PDF del 2026-10-08, escrita en D.
-// Queda en el repertorio, sin fecha de reunión. ( A Bm G ) es el giro instrumental de la cifra.
-const AQUI_VERSO = [["A", "Bm", "G"], ["A", "Bm", "G"], ["A", "Bm", "G"], ["A", "Bm", "G"]];
-const AQUI_CORO = [["D", "A"], ["Bm", "G"], ["D", "A"], ["Bm", "G"]];
-const AQUI_GIRO = [["A", "Bm", "G"]];
+// Encuéntrame otra vez (Here Again). Chart oficial Elevation (números ES,
+// CCLI 7118344) en D, 68 BPM. Multitracks D.
+// https://www.datocms-assets.com/60663/1643919145-hhbe_chords-spanish_here_again.pdf
+const AQUI_INTRO = [["A"], ["Bm"], ["Gmaj7"], ["Gmaj7"]];
+const AQUI_VERSO = [["A", "Bm", "G"], ["A", "Bm", "G"], ["A", "Bm", "G"], ["A", "D/F#", "G"]];
+const AQUI_CORO = [["D"], ["Asus"], ["Bm", "G"], ["D"], ["A"], ["Bm", "G"]];
+const AQUI_PUENTE = [["D"], ["Asus/C#"], ["Bm", "A"], ["G"]];
 
 const encuentremeOtraVez = song("encuentreme-otra-vez", "Encuéntrame otra vez", "D", {
   artist: "Elevation Worship",
   sourceKey: "D",
-  chartUrl: "https://www.cifraclub.com/elevation-worship/encuentrame-otra-vez/",
+  tempoBpm: 68,
+  chartUrl: "https://www.elevationworship.com/music/here-again",
   youtubeUrl: "https://www.youtube.com/watch?v=J9UG-tbdLKw",
   youtubeVideoId: "J9UG-tbdLKw",
   dates: [],
   sections: [
-    { type: "intro", label: "Intro", repeats: 1, measures: AQUI_GIRO },
-    { type: "verse", label: "Primera Parte", cue: "No puedo volver al", repeats: 1, measures: AQUI_VERSO },
-    { type: "chorus", label: "Chorus", cue: "No puedo más", repeats: 1, measures: AQUI_CORO },
-    { type: "verse", label: "Second Part", cue: "Mientras camine por el", repeats: 1, measures: AQUI_VERSO },
-    { type: "chorus", label: "Chorus", cue: "No puedo más", repeats: 1, measures: AQUI_CORO },
-    { type: "interlude", label: "A Bm G", repeats: 1, measures: AQUI_GIRO },
-    { type: "bridge", label: "Bridge", cue: "Ni por un momento", repeats: 1, measures: [["D", "A/C#"], ["Bm"], ["A", "G"], ["D", "A/C#"], ["Bm"], ["A", "G"]] },
-    { type: "interlude", label: "A Bm G", repeats: 1, measures: AQUI_GIRO },
-    { type: "chorus", label: "Chorus", cue: "No puedo más", repeats: 1, measures: AQUI_CORO }
+    { type: "intro", label: "Intro", repeats: 2, measures: AQUI_INTRO },
+    { type: "verse", label: "Verso 1", cue: "No puedo volver al", repeats: 1, measures: AQUI_VERSO },
+    { type: "chorus", label: "Coro", cue: "No puedo más", repeats: 1, measures: AQUI_CORO },
+    { type: "interlude", label: "Giro", repeats: 1, measures: [...AQUI_INTRO, ["A"], ["D/F#"], ["Gmaj7"], ["Gmaj7"]] },
+    { type: "verse", label: "Verso 2", cue: "Mientras camine por el", repeats: 1, measures: AQUI_VERSO },
+    { type: "chorus", label: "Coro", cue: "No puedo más", repeats: 2, measures: AQUI_CORO },
+    { type: "interlude", label: "Puente intro", repeats: 1, measures: AQUI_PUENTE },
+    { type: "bridge", label: "Puente", cue: "Ni por un momento", repeats: 2, measures: [["D"], ["A/C#"], ["Bm"], ["A", "G"]] },
+    { type: "interlude", label: "Puente outro", repeats: 1, measures: [...AQUI_PUENTE, ["D", "Em", "D"], ["A"], ["Bm", "A"], ["G"]] },
+    { type: "chorus", label: "Coro", cue: "No puedo más", repeats: 1, measures: AQUI_CORO }
   ]
 });
 
@@ -1821,7 +2143,10 @@ const quieroConocerAJesus = song("quiero-conocer-a-jesus", "Quiero conocer a Jes
       measures: [...Array.from({ length: 8 }, () => [["C", "D", "Em"], ["D/F#", "G"]]).flat(), ["G"]]
     }
   ]
-});
+,
+    youtubeUrl: "https://www.youtube.com/watch?v=Pn-PqlB_K4M",
+    youtubeVideoId: "Pn-PqlB_K4M",
+  });
 
 // Toda Lengua Y Toda Nación (Marcos Brunet, part. TOMATULUGAR, Jan Earle).
 // Cifra Club, PDF del 2026-10-08, 130 bpm. Letras en formas de G.
@@ -1901,7 +2226,10 @@ const todaLenguaYTodaNacion = song("toda-lengua-y-toda-nacion", "Toda lengua y t
     { type: "verse", label: "Second Part", cue: "Santo y digno es", repeats: 1, measures: LENGUA_SEGUNDA },
     { type: "outro", label: "Ending", repeats: 1, measures: LENGUA_FINAL }
   ]
-});
+,
+    youtubeUrl: "https://www.youtube.com/watch?v=K6VVzQr5dw4",
+    youtubeVideoId: "K6VVzQr5dw4",
+  });
 
 // Rey de Reyes (Hillsong UNITED). Cifra Club, PDF del 2026-10-08, escrita en D.
 // Repertorio general: sin fecha de reunión. Sólo acordes.
@@ -1933,7 +2261,10 @@ const reyDeReyes = song("rey-de-reyes", "Rey de Reyes", "D", {
     },
     { type: "chorus", label: "Coro", cue: "Gloria al Padre", repeats: 1, measures: [...REY_CORO, ["D/F#", "G", "A", "D"]] }
   ]
-});
+,
+    youtubeUrl: "https://www.youtube.com/watch?v=LCtB-hKadIk",
+    youtubeVideoId: "LCtB-hKadIk",
+  });
 
 // Digno de Adorar (Worthy of It All), CCINT MUSIC. Cifra Club, PDF del 2026-10-08,
 // escrita en D. El encabezado dice Key: D y coincide con las letras. No es el
@@ -1950,7 +2281,10 @@ const dignoDeAdorar = song("worthy-of-it-all", "Digno de Adorar (Worthy of It Al
     { type: "chorus", label: "Chorus", cue: "Eres digno de", repeats: 1, measures: [["D"], ["A"], ["G"], ["A", "D"]] },
     { type: "bridge", label: "Bridge", cue: "Día y noche, se", repeats: 1, measures: [["D"], ["A"], ["Bm"], ["G"], ["D", "A", "G", "A", "D"]] }
   ]
-});
+,
+    youtubeUrl: "https://www.youtube.com/watch?v=h7MFAoXitac",
+    youtubeVideoId: "h7MFAoXitac",
+  });
 
 // Confía en Dios (Trust In God) Original. Cifra Club, Elevation Worship,
 // PDF del 2026-10-14, escrita en C. Key: C, sin capo. Acordes de una misma
@@ -1963,7 +2297,7 @@ const confiaEnDios = song("confia-en-dios", "Confía en Dios (Trust In God)", "C
   groups: ["A", "B", "C"],
   artist: "Elevation Worship",
   sourceKey: "C",
-  chartUrl: "https://www.cifraclub.com/elevation-worship/confia-en-dios-trust-in-god-original/",
+  chartUrl: "https://www.elevationworship.com/music/trust-in-god-feat-chris-brown",
   youtubeUrl: "https://www.youtube.com/watch?v=ngHSHwYZFag",
   youtubeVideoId: "ngHSHwYZFag",
   dates: [{ id: "2026-10-18", key: "B" }],
@@ -1990,7 +2324,7 @@ const RUIDO_CORO_2 = [
 const ruido = song("ruido", "Ruido!", "Eb", {
   artist: "Elevation Worship, Chris Brown, Steven Furtick, Brandon Lake",
   sourceKey: "Eb",
-  chartUrl: "https://www.cifraclub.com/elevation-worship/ruido/",
+  chartUrl: "https://www.elevationworship.com/music/ruido",
   dates: [{ id: "2026-10-18", key: "C" }],
   sections: [
     { type: "intro", label: "Intro", repeats: 1, measures: [["Eb"], ["Ab", "Eb/G", "Eb"]] },
@@ -2013,40 +2347,74 @@ const ruido = song("ruido", "Ruido!", "Eb", {
     },
     { type: "chorus", label: "Chorus 2", cue: "Este es el ruido", repeats: 1, measures: RUIDO_CORO_2 }
   ]
-});
+,
+    youtubeUrl: "https://www.youtube.com/watch?v=c5oOhtQTM3g",
+    youtubeVideoId: "c5oOhtQTM3g",
+  });
 
-// En tu mover. PDF "Acordes por Nemuel" del 2026-10-14, sin tonalidad impresa.
-// Las letras están en G (G, D, Bm, A). Sin capo y sin enlace de Cifra Club.
-// El último compás del segundo verso está impreso Daj7/F#, no Dmaj7/F#.
-// La línea final, marcada con ~, no trae acorde. Sólo acordes.
-const MOVER_CORO = [["G"], ["D"], ["Bm"], ["G", "A"]];
-const MOVER_REY = [["Bm", "D", "G"], ["A", "Bm"], ["D", "G"], ["A"]];
+// En tu mover — dos versiones. La activa se elige en el toolbar del escenario.
+// v1 Nemuel/UG: formas en G → tonalidad Ab (+1); ii menor (Bbm). Fuente:
+// https://es.ultimate-guitar.com/tab/nemuel/en-tu-mover-chords-5067685
+// v2 Do: grados dictados 2026-11-26 (Am F C / F C Am F G / … / Am C F G).
+const MOVER_CORO = [["Ab"], ["Eb"], ["Cm"], ["Ab", "Bbm"]];
+const MOVER_REY = [["Cm", "Eb", "Ab"], ["Bbm", "Cm"], ["Eb", "Ab"], ["Bbm"]];
+const MOVER_V1_SECTIONS = [
+  { type: "intro", label: "Intro", repeats: 1, measures: [["Ab", "Eb/G", "Cm", "Ab", "Bbm"]] },
+  {
+    type: "verse", label: "Verse", cue: "En tu mover la", repeats: 1,
+    measures: [["Cm"], ["Ab", "Eb"], ["Cm"], ["Ab", "Eb"], ["Cm"], ["Ab", "Eb"], ["Cm"], ["Ab", "Eb"]]
+  },
+  { type: "chorus", label: "Coro", cue: "Si ven, Dios queremos", repeats: 1, measures: MOVER_CORO },
+  {
+    type: "verse", label: "Verse", cue: "En tu mover me", repeats: 1,
+    measures: [
+      ["Cm"], ["Ab", "Eb", "Ebmaj7/G"], ["Cm"], ["Ab", "Eb", "Ebmaj7/G"],
+      ["Cm"], ["Ab", "Eb", "Ebmaj7/G"], ["Cm"], ["Ab", "Eb", "Ebmaj7/G"]
+    ]
+  },
+  { type: "chorus", label: "Coro", cue: "Si ven, Dios queremos", repeats: 1, measures: MOVER_CORO },
+  { type: "chorus", label: "Coro 2", cue: "Rey de generaciones", repeats: 2, measures: MOVER_REY },
+  { type: "chorus", label: "Coro", cue: "Acércanos a ti", repeats: 1, measures: [["Ab"], ["Eb/G"], ["Cm"], ["Ab", "Bbm"]] },
+  { type: "chorus", label: "Coro", cue: "Si ven, Dios queremos", repeats: 1, measures: MOVER_CORO },
+  { type: "chorus", label: "Coro", cue: "Acércanos a ti", repeats: 1, measures: [["Ab"], ["Eb"], ["Cm"], ["Ab", "Bbm", "Ab"]] }
+];
+const MOVER_V1_CYCLE = [["Am"], ["F"], ["C"]];
+const MOVER_V2_VERSO2_CYCLE = [["Am"], ["F"], ["C"], ["Cmaj7/E"]];
+const MOVER_V2_SECTIONS = [
+  {
+    type: "verse", label: "Verso 1", cue: "En tu mover la", repeats: 1,
+    measures: [...MOVER_V1_CYCLE, ...MOVER_V1_CYCLE, ...MOVER_V1_CYCLE, ...MOVER_V1_CYCLE]
+  },
+  {
+    type: "chorus", label: "Estribillo", cue: "Si ven, Dios", repeats: 1,
+    measures: [["F"], ["C"], ["Am"], ["F"], ["G"]]
+  },
+  {
+    type: "verse", label: "Verso 2", cue: "En tu mover me", repeats: 1,
+    measures: [
+      ...MOVER_V2_VERSO2_CYCLE, ...MOVER_V2_VERSO2_CYCLE, ...MOVER_V2_VERSO2_CYCLE,
+      ["G"], ["D"], ["D/F#"]
+    ]
+  },
+  {
+    type: "chorus", label: "Rey de generaciones", cue: "Rey de generaciones", repeats: 4,
+    measures: [["Am"], ["C"], ["F"], ["G"]]
+  }
+];
 
-const enTuMover = song("en-tu-mover", "En tu mover", "G", {
+const enTuMover = song("en-tu-mover", "En tu mover", "Ab", {
   groups: ["A", "C"],
   artist: "Nemuel",
-  sourceKey: "G",
+  sourceKey: "Ab",
+  chartUrl: "https://es.ultimate-guitar.com/tab/nemuel/en-tu-mover-chords-5067685",
   dates: [{ id: "2026-10-18", key: "E" }],
-  sections: [
-    { type: "intro", label: "Intro", repeats: 1, measures: [["G", "D/F#", "Bm", "G", "A"]] },
-    {
-      type: "verse", label: "Verse", cue: "En tu mover la", repeats: 1,
-      measures: [["Bm"], ["G", "D"], ["Bm"], ["G", "D"], ["Bm"], ["G", "D"], ["Bm"], ["G", "D"]]
-    },
-    { type: "chorus", label: "Coro", cue: "Y ve, Dios queremos", repeats: 1, measures: MOVER_CORO },
-    {
-      type: "verse", label: "Verse", cue: "En tu mover me", repeats: 1,
-      measures: [
-        ["Bm"], ["G", "D", "Dmaj7/F#"], ["Bm"], ["G", "D", "Dmaj7/F#"],
-        ["Bm"], ["G", "D", "Dmaj7/F#"], ["Bm"], ["G", "D", "Daj7/F#"]
-      ]
-    },
-    { type: "chorus", label: "Coro", cue: "Y ve, Dios queremos", repeats: 1, measures: MOVER_CORO },
-    { type: "chorus", label: "Coro 2", cue: "Rey de generaciones", repeats: 2, measures: MOVER_REY },
-    { type: "chorus", label: "Coro", cue: "Acércanos a ti", repeats: 1, measures: [["G"], ["D/F#"], ["Bm"], ["G", "A"]] },
-    { type: "chorus", label: "Coro", cue: "Y ve, Dios queremos", repeats: 1, measures: MOVER_CORO },
-    { type: "chorus", label: "Coro", cue: "Acércanos a ti", repeats: 1, measures: [["G"], ["D"], ["Bm"], ["G", "A", "G"]] }
-  ]
+  sections: MOVER_V1_SECTIONS,
+  chartVersions: [
+    { id: "nemuel-ab", label: "Nemuel · Ab", chartKey: "Ab", sections: MOVER_V1_SECTIONS },
+    { id: "do", label: "Do", chartKey: "C", sections: MOVER_V2_SECTIONS }
+  ],
+  youtubeUrl: "https://www.youtube.com/watch?v=gkMNk6f7xvQ",
+  youtubeVideoId: "gkMNk6f7xvQ",
 });
 
 // Quiero a Cristo. El PDF se llama así; la cifra es Give Me Jesus, UPPERROOM,
@@ -2076,36 +2444,103 @@ const giveMeJesus = song("give-me-jesus", "Quiero a Cristo (Give Me Jesus)", "G"
     { type: "bridge", label: "Bridge", cue: "I don't want anyone", repeats: 1, measures: [...QUIERO_PUENTE, ...QUIERO_PUENTE, ...QUIERO_COLA] },
     { type: "chorus", label: "Chorus", cue: "Give me Jesus", repeats: 2, measures: QUIERO_CORO }
   ]
+,
+    youtubeUrl: "https://www.youtube.com/watch?v=YEenBiBh91A",
+    youtubeVideoId: "YEenBiBh91A",
+  });
+
+// Ver La Victoria (See A Victory). Chart oficial Elevation (números ES,
+// CCLI 7135524): 6m–4–1–5 → Bb (Gm Eb Bb F). Multitracks Bb, ~78 BPM.
+// https://www.elevationworship.com/music/ver-la-victoria-see-a-victory
+// https://www.datocms-assets.com/60663/1644417890-ew_spanish_sav_letters.pdf
+// Servicios: 18/10 y 15/11 en A (−1); 24/10 en D (+4).
+const VICTORIA_CORO = [["Gm"], ["Eb"], ["Bb", "F"], ["Gm"], ["Eb"], ["Bb", "F"]];
+const VICTORIA_PUENTE = [["Eb", "F"], ["Gm", "Eb"], ["Gm", "F"]];
+
+// Lo que veo (What I See). Chart oficial Elevation Charts: C, 148 BPM
+// (acordes + números ES, CCLI 7191636). Servicio 15/11 en E (+4).
+// https://www.elevationworship.com/music/lo-que-veo-what-i-see
+// https://www.datocms-assets.com/60663/1665002668-whatisee_spanish_chords.pdf
+const LO_QUE_VEO_VERSO_A = [["C"], ["F"], ["C/G"], ["F", "C"]];
+const LO_QUE_VEO_CORO = [["C"], ["C"], ["C"], ["C"], ["Am"], ["F"], ["C"], ["G"]];
+
+const loQueVeo =       song("lo-que-veo", "Lo que veo", "C", {
+  groups: ["A"],
+  artist: "Elevation Worship",
+  sourceKey: "C",
+  tempoBpm: 148,
+  chartUrl: "https://www.elevationworship.com/music/lo-que-veo-what-i-see",
+  youtubeUrl: "https://www.youtube.com/watch?v=03cfofPrUBk",
+  youtubeVideoId: "03cfofPrUBk",
+  dates: [{ id: "2026-11-15", key: "E" }],
+  sections: [
+    { type: "intro", label: "Intro", repeats: 1, measures: [["C"], ["C"], ["C"], ["C"]] },
+    { type: "tag", label: "Vamp", cue: "Puedes ver lo", repeats: 1, measures: [["C"], ["C"]] },
+    { type: "verse", label: "Verso 1", cue: "Veo rayos, oigo", repeats: 1, measures: [...LO_QUE_VEO_VERSO_A, ...LO_QUE_VEO_VERSO_A] },
+    { type: "chorus", label: "Coro 1", cue: "Despiértate", repeats: 1, measures: [["C"], ["C"], ["C"], ["C"]] },
+    { type: "verse", label: "Verso 2", cue: "Aleluya Él ha", repeats: 1, measures: [["C"], ["F"], ["C/G"], ["Dm", "F", "C"]] },
+    { type: "chorus", label: "Coro 2", cue: "Despiértate", repeats: 1, measures: LO_QUE_VEO_CORO },
+    { type: "chorus", label: "Coro 3", cue: "Despiértate", repeats: 1, measures: LO_QUE_VEO_CORO },
+    { type: "interlude", label: "Instrumental", repeats: 2, measures: [["Am"], ["F"], ["C"], ["C"]] },
+    { type: "bridge", label: "Puente", cue: "Si ves lo que", repeats: 2, measures: [["Am", "F"], ["C"], ["Am", "F"], ["C"]] },
+    { type: "tag", label: "Vamp", cue: "Puedes ver lo", repeats: 1, measures: [["Am", "F", "C"], ["Am", "F", "C"]] },
+    { type: "tag", label: "Vamp 2", cue: "Puedes ver lo", repeats: 1, measures: [["Am", "F"], ["C"], ["Am", "F"], ["C"], ["Am", "F"], ["C"], ["Am"], ["F"]] },
+    { type: "chorus", label: "Coro final", cue: "Despiértate", repeats: 1, measures: [["C"], ["C"], ["C"], ["C"]] }
+  ]
 });
 
-// Ver La Victoria. Cifra Club, Elevation Worship, PDF del 2026-10-15.
-// Encabezado: Key Bbm (in the shape of Am), capo 1st fret. Las formas impresas
-// son de Am y el capo 1 coincide (suena Bbm). Se guardan esas letras, en A;
-// no se fija capo: en el escenario restaría las formas. "triunfará" trae su
-// propio C. Sólo acordes.
-const VICTORIA_CORO = [["Am"], ["F"], ["C", "G"], ["Am"], ["F"], ["C", "G"]];
-const VICTORIA_PUENTE = [["F", "G"], ["Am", "F"], ["Am", "G"]];
+// Mi esperanza está en Jesús (Living Hope). Bethel Music. Cifra Club en A.
+// Servicio 15/11 en G (−2). Sólo acordes.
+const ESPERANZA_VERSO = [["A", "Esus"], ["D", "F#m", "Esus"], ["A", "Esus"], ["D", "Esus", "A"]];
+const ESPERANZA_CORO = [
+  ["D", "A", "Esus", "F#m"], ["D", "A", "Esus", "F#m"],
+  ["D", "A"], ["E", "F#m"], ["D", "Esus", "A"]
+];
 
-const verLaVictoria = song("ver-la-victoria", "Ver La Victoria", "A", {
+const miEsperanzaEstaEnJesus = song("mi-esperanza-esta-en-jesus", "Mi esperanza está en Jesús", "A", {
+  groups: ["A"],
+  artist: "Bethel Music",
+  sourceKey: "A",
+  chartUrl: "https://www.cifraclub.com/bethel-music/mi-esperanza-esta-en-jesus/",
+  youtubeUrl: "https://www.youtube.com/watch?v=hce-QXsbeEY",
+  youtubeVideoId: "hce-QXsbeEY",
+  dates: [{ id: "2026-11-15", key: "G" }],
+  sections: [
+    { type: "verse", label: "Verso 1", cue: "Cuán grande abismo", repeats: 1, measures: ESPERANZA_VERSO },
+    { type: "prechorus", label: "Pre-coro", cue: "Allí en lo oscuro", repeats: 1, measures: [["D", "A"], ["F#m", "Esus"], ["A", "Esus"], ["D", "E", "A", "F#m", "D"]] },
+    { type: "verse", label: "Verso 2", cue: "Quien imagina piedad", repeats: 1, measures: ESPERANZA_VERSO },
+    { type: "prechorus", label: "Pre-coro", cue: "La cruz ha hablado", repeats: 1, measures: [["D", "A"], ["F#m", "Esus"], ["A", "Esus"], ["D", "E", "A"]] },
+    { type: "chorus", label: "Coro", cue: "Oh Aleluya", repeats: 1, measures: ESPERANZA_CORO },
+    { type: "bridge", label: "Puente", cue: "Y tus promesas", repeats: 1, measures: [
+      ["A", "Esus"], ["D", "F#m", "Esus"], ["A/C#", "E"], ["D", "E", "F#m"],
+      ["D", "E", "A"], ["D", "E", "F#m7"], ["D", "E", "A"]
+    ] }
+  ]
+});
+
+const verLaVictoria = song("ver-la-victoria", "Ver La Victoria", "Bb", {
   groups: ["A", "C"],
   artist: "Elevation Worship",
-  sourceKey: "A",
-  chartUrl: "https://www.cifraclub.com/elevation-worship/ver-la-victoria/",
+  sourceKey: "Bb",
+  chartUrl: "https://www.elevationworship.com/music/ver-la-victoria-see-a-victory",
+  youtubeUrl: "https://www.youtube.com/watch?v=8yQkqE0Q72o",
+  youtubeVideoId: "8yQkqE0Q72o",
+  tempoBpm: 78,
   dates: [{ id: "2026-10-18", key: "A" }],
   sections: [
-    { type: "intro", label: "Intro", repeats: 1, measures: [["Am", "F", "C"], ["Am", "F", "C"]] },
+    { type: "intro", label: "Intro", repeats: 1, measures: [["Gm", "Eb", "Bb"], ["Gm", "Eb", "Bb"]] },
     {
       type: "verse", label: "First Part", cue: "No prosperará el arma", repeats: 1,
-      measures: [["Am", "F", "C"], ["Am", "F", "C"], ["Am", "F"], ["C"], ["Am", "F", "C"], ["Am", "F", "C"]]
+      measures: [["Gm", "Eb", "Bb"], ["Gm", "Eb", "Bb"], ["Gm", "Eb"], ["Bb"], ["Gm", "Eb", "Bb"], ["Gm", "Eb", "Bb"]]
     },
     { type: "chorus", label: "Chorus", cue: "Voy a ver la", repeats: 1, measures: VICTORIA_CORO },
-    { type: "interlude", label: "Interlude", repeats: 1, measures: [["Am", "F", "C"]] },
+    { type: "interlude", label: "Interlude", repeats: 1, measures: [["Gm", "Eb", "Bb"]] },
     {
       type: "verse", label: "Second Part", cue: "Hay poder en el", repeats: 1,
-      measures: [["Am"], ["F", "C"], ["Am", "F", "C"], ["Am", "F", "C"], ["Am", "F", "C"], ["Am", "F", "C"]]
+      measures: [["Gm"], ["Eb", "Bb"], ["Gm", "Eb", "Bb"], ["Gm", "Eb", "Bb"], ["Gm", "Eb", "Bb"], ["Gm", "Eb", "Bb"]]
     },
     { type: "chorus", label: "Chorus", cue: "Voy a ver la", repeats: 2, measures: VICTORIA_CORO },
-    { type: "interlude", label: "Interlude", repeats: 1, measures: [["F", "G", "Am"], ["F", "Am", "G"]] },
+    { type: "interlude", label: "Interlude", repeats: 1, measures: [["Eb", "F", "Gm"], ["Eb", "Gm", "F"]] },
     {
       type: "bridge", label: "Bridge", cue: "Todo lo que viene", repeats: 1,
       measures: [...Array(6)].flatMap(() => VICTORIA_PUENTE.map((bar) => bar.slice()))
@@ -2133,48 +2568,166 @@ function grupoB(id, title, serviceKey, dateId, overrides = {}) {
 }
 
 const grupoBSongs = [
+  // Cifra Club Planetshakers, tono C. Una línea = un compás; varios acordes
+  // en la misma línea comparten el compás. Sólo acordes.
   grupoB("nada-es-imposible", "Nada es imposible", "G", "2026-10-02", {
     artist: "Planetshakers",
     chartKey: "C",
     sourceKey: "C",
-    chartUrl: "https://www.cifraclub.com/planetshakers/nada-es-imposible/"
+    chartUrl: "https://www.cifraclub.com/planetshakers/nada-es-imposible/",
+    youtubeUrl: "https://www.youtube.com/watch?v=JskHuiSh1uA",
+    youtubeVideoId: "JskHuiSh1uA",
+    sections: [
+      { type: "chorus", label: "Coro", cue: "En Tí, todo es posible", repeats: 1, measures: [["C"], ["G"], ["Am7"], ["F"], ["C"], ["G"], ["Am7"], ["F"]] },
+      { type: "interlude", label: "Instrumental", repeats: 2, measures: [["F", "C", "Dm7", "F"]] },
+      { type: "verse", label: "Verso", cue: "No voy a vivir por lo que veo", repeats: 1, measures: [["C", "Dm7", "F"], ["Am7", "G", "F"], ["Am7", "G", "F"], ["Am7", "G", "Dm7", "F"]] },
+      { type: "chorus", label: "Coro", cue: "En Tí, todo es posible", repeats: 1, measures: [["C"], ["G"], ["Am7"], ["F"], ["C"], ["G"], ["Am7"], ["F"]] },
+      { type: "interlude", label: "Instrumental", repeats: 2, measures: [["F", "C", "Dm7", "F"]] },
+      { type: "verse", label: "Verso", cue: "No voy a vivir por lo que veo", repeats: 1, measures: [["C", "Dm7", "F"], ["Am7", "G", "F"], ["Am7", "G", "F"], ["Am7", "G", "Dm7", "F"]] }
+    ]
   }),
+  // Mi testimonio. Chart oficial Elevation ES en B, 97 BPM (CCLI 7147494).
+  // https://www.datocms-assets.com/60663/1643731802-ew_giga_mtes_chordchart_spanish.pdf
   grupoB("mi-testimonio", "Mi testimonio", "D", "2026-10-02", {
     groups: ["B", "C"],
     artist: "Elevation Worship",
-    chartKey: "G",
-    sourceKey: "G",
-    chartUrl: "https://www.cifraclub.com/elevation-worship/mi-testimonio/",
+    chartKey: "B",
+    sourceKey: "B",
+    tempoBpm: 97,
+    chartUrl: "https://www.elevationworship.com/music/mi-testimonio",
     youtubeUrl: "https://www.youtube.com/watch?v=1S-i8mtCoTU",
-    youtubeVideoId: "1S-i8mtCoTU"
+    youtubeVideoId: "1S-i8mtCoTU",
+    sections: [
+      { type: "intro", label: "Intro", repeats: 2, measures: [["B"], ["E/B"]] },
+      { type: "verse", label: "Verso 1", cue: "Vi caer al enemigo", repeats: 1, measures: [["B"], ["E"], ["B"], ["E"], ["G#m"], ["E"], ["G#m", "F#"], ["E"]] },
+      { type: "verse", label: "Verso 2", cue: "Creo en señales", repeats: 1, measures: [["B"], ["E"], ["B"], ["E"], ["G#m"], ["E"], ["G#m", "F#"], ["E"], ["G#m", "F#"], ["E"]] },
+      { type: "chorus", label: "Coro", cue: "Este es mi testimonio", repeats: 1, measures: [["B"], ["G#m", "E"], ["B"], ["G#m", "E"], ["B"], ["G#m", "E"], ["B"], ["G#m", "E"]] },
+      { type: "interlude", label: "Turnaround", repeats: 2, measures: [["B"], ["G#m", "E"]] },
+      { type: "verse", label: "Verso 3", cue: "Vengan ante Él", repeats: 1, measures: [["B"], ["E/B"], ["B"], ["E/B"], ["G#m"], ["E"], ["G#m", "F#"], ["E"], ["G#m", "F#"], ["E"]] },
+      { type: "chorus", label: "Coro", cue: "Este es mi testimonio", repeats: 1, measures: [["B"], ["G#m", "E"], ["B"], ["G#m", "E"], ["B"], ["G#m", "E"], ["B"], ["G#m", "E"]] },
+      { type: "interlude", label: "Turnaround", repeats: 2, measures: [["B"], ["G#m", "E"]] },
+      { type: "interlude", label: "Instrumental", repeats: 1, measures: [["B"], ["B"]] },
+      { type: "bridge", label: "Puente 1", cue: "Si vivo estoy", repeats: 2, measures: [["B"], ["E/B"], ["B"], ["E/B"]] },
+      { type: "bridge", label: "Puente 2", cue: "Si vivo estoy", repeats: 3, measures: [["B"], ["E"], ["B"], ["E"]] },
+      { type: "interlude", label: "Instrumental", repeats: 1, measures: [["B"], ["E"]] },
+      { type: "chorus", label: "Coro 2", cue: "Este es mi testimonio", repeats: 1, measures: [["B"], ["G#m", "E"], ["B"], ["G#m", "E"], ["B"], ["G#m", "E"], ["B/F#"], ["G#m", "E"]] },
+      { type: "chorus", label: "Coro 3", cue: "Este es mi testimonio", repeats: 1, measures: [["B"], ["G#m", "E"], ["B"], ["C#m", "E/G#"], ["B"], ["G#m", "E"], ["B"], ["G#m", "E"]] },
+      { type: "outro", label: "Outro", repeats: 4, measures: [["B"], ["G#m", "E"]] }
+    ]
   }),
-  grupoB("una-y-otra-vez", "Una y otra vez", "D", "2026-10-02"),
-  grupoB("santo-espiritu", "Santo Espíritu", "D", "2026-10-02"),
+  grupoB("una-y-otra-vez", "Una y otra vez", "D", "2026-10-02", {
+    youtubeUrl: "https://www.youtube.com/watch?v=kKt0yYMZ19c",
+    youtubeVideoId: "kKt0yYMZ19c"
+  }),
+  grupoB("santo-espiritu", "Santo Espíritu", "D", "2026-10-02", {
+    youtubeUrl: "https://www.youtube.com/watch?v=-sNSxUi8S4U",
+    youtubeVideoId: "-sNSxUi8S4U"
+  }),
+  // Cifra Club Bethel Music, tono G. Una línea = un compás. Sólo acordes.
   grupoB("te-lo-entrego-todo", "Te lo entrego todo", "D", "2026-10-02", {
     artist: "Bethel Music",
     chartKey: "G",
     sourceKey: "G",
-    chartUrl: "https://www.cifraclub.com/bethel-music/te-lo-entrego-todo/"
+    chartUrl: "https://www.cifraclub.com/bethel-music/te-lo-entrego-todo/",
+    youtubeUrl: "https://www.youtube.com/watch?v=gK-3ZuBoQ5k",
+    youtubeVideoId: "gK-3ZuBoQ5k",
+    sections: [
+      { type: "chorus", label: "Coro", cue: "Te lo entrego todo", repeats: 1, measures: [["G"], ["C", "Em"], ["C", "Em"], ["Am", "G"], ["C", "G"], ["C", "Em"], ["C", "Em"], ["Am", "G"]] },
+      { type: "verse", label: "Verso 1", cue: "Oh el gozo que", repeats: 1, measures: [["Em", "C", "G"], ["Em", "C", "G"], ["Am", "G", "D"], ["Am", "G", "D"]] },
+      { type: "verse", label: "Verso 2", cue: "Oh la paz que das", repeats: 1, measures: [["Em", "C", "G"], ["Em", "C", "G"], ["Am", "G", "D"], ["G", "D"]] },
+      { type: "chorus", label: "Coro", cue: "Te lo entrego todo", repeats: 1, measures: [["G"], ["C", "Em"], ["C", "Em"], ["Am", "G"], ["C", "G"], ["C", "Em"], ["C", "Em"], ["Am", "G"]] },
+      { type: "interlude", label: "Interludio", repeats: 1, measures: [["C", "G", "D"], ["C", "Em", "G", "D"]] },
+      { type: "bridge", label: "Puente", cue: "No hay nada mejor", repeats: 2, measures: [["C"], ["Em"], ["G", "D"], ["C"], ["Em"], ["G", "D"]] }
+    ]
   }),
   grupoB("al-unico", "Al único", "G", "2026-10-02"),
-  grupoB("dios-esta-aqui", "Dios está aquí", "D", "2026-10-11", { groups: ["B", "C"] }),
-  grupoB("gracias-dios", "Gracias Dios", "E", "2026-10-11", { groups: ["B", "C"] }),
-  grupoB("ven-ante-su-trono", "Ven ante su trono", "E", "2026-10-11"),
-  grupoB("la-sangre-de-jesus", "La sangre de Jesús", "E", "2026-10-11"),
-  grupoB("agradecido-estoy", "Agradecido estoy", "E", "2026-10-11"),
-  grupoB("aleluya", "Aleluya", "F#", "2026-10-11", { groups: ["B", "C"] }),
+  grupoB("dios-esta-aqui", "Dios está aquí", "D", "2026-10-11", {
+    groups: ["B", "C"],
+    youtubeUrl: "https://www.youtube.com/watch?v=2MAfwpBzqTQ",
+    youtubeVideoId: "2MAfwpBzqTQ"
+  }),
+  grupoB("gracias-dios", "Gracias Dios", "E", "2026-10-11", {
+    groups: ["B", "C"],
+    youtubeUrl: "https://www.youtube.com/watch?v=xaOONSA0sJc",
+    youtubeVideoId: "xaOONSA0sJc"
+  }),
+  grupoB("ven-ante-su-trono", "Ven ante su trono", "E", "2026-10-11", {
+    youtubeUrl: "https://www.youtube.com/watch?v=n0MwMthUjCI",
+    youtubeVideoId: "n0MwMthUjCI"
+  }),
+  grupoB("la-sangre-de-jesus", "La sangre de Jesús", "E", "2026-10-11", {
+    youtubeUrl: "https://www.youtube.com/watch?v=rIP6YeFxIko",
+    youtubeVideoId: "rIP6YeFxIko"
+  }),
+  grupoB("agradecido-estoy", "Agradecido estoy", "E", "2026-10-11", {
+    youtubeUrl: "https://www.youtube.com/watch?v=4BrUReM504w",
+    youtubeVideoId: "4BrUReM504w"
+  }),
+  grupoB("aleluya", "Aleluya", "F#", "2026-10-11", {
+    groups: ["B", "C"],
+    youtubeUrl: "https://www.youtube.com/watch?v=o3B5k0q1QUw",
+    youtubeVideoId: "o3B5k0q1QUw"
+  }),
+  // Tumbas a jardines. Chart oficial Elevation ES en B, 70 BPM (CCLI 7147495).
+  // https://www.datocms-assets.com/60663/1643732501-ew_giga_giga_chordchart_spanish-1.pdf
   grupoB("tumbas-a-jardines", "Tumbas a jardines", "A", "2026-10-16", {
     groups: ["A", "B"],
     artist: "Elevation Worship",
-    chartKey: "G",
-    sourceKey: "G",
-    chartUrl: "https://www.cifraclub.com/elevation-worship/tumbas-a-jardines/"
+    chartKey: "B",
+    sourceKey: "B",
+    tempoBpm: 70,
+    beatsPerMeasure: 6,
+    chartUrl: "https://www.elevationworship.com/music/tumbas-a-jardines",
+    youtubeUrl: "https://www.youtube.com/watch?v=83l5uaVEbFs",
+    youtubeVideoId: "83l5uaVEbFs",
+    sections: [
+      { type: "intro", label: "Intro", repeats: 1, measures: [["B"], ["E/B"], ["B"]] },
+      { type: "verse", label: "Verso 1", cue: "El mundo busqué", repeats: 1, measures: [["E/B"], ["B"], ["E/B"], ["B"], ["G#m"], ["B/F#"], ["E"]] },
+      { type: "verse", label: "Verso 2", cue: "Mas llegaste tú", repeats: 1, measures: [["B"], ["E/B"], ["B"], ["G#m"], ["B/F#"], ["E"]] },
+      { type: "chorus", label: "Coro", cue: "Oh no hay nada", repeats: 1, measures: [["B"], ["G#m"], ["E"], ["B"]] },
+      { type: "interlude", label: "Instrumental", repeats: 1, measures: [["B"], ["E/B"]] },
+      { type: "verse", label: "Verso 3", cue: "Vengo a ti", repeats: 1, measures: [["B"], ["E"], ["B"], ["G#m"], ["B/F#"], ["E"]] },
+      { type: "verse", label: "Verso 4", cue: "Porque el Dios de los", repeats: 1, measures: [["B"], ["C#m"], ["B"], ["G#m"], ["B/F#"], ["E"]] },
+      { type: "chorus", label: "Coro", cue: "Oh no hay nada", repeats: 2, measures: [["B"], ["G#m"], ["E"], ["B"]] },
+      { type: "interlude", label: "Instrumental", repeats: 2, measures: [["B"], ["E/B"]] },
+      { type: "bridge", label: "Puente", cue: "Cambias lamento", repeats: 2, measures: [["B"], ["E", "B"], ["E", "B"], ["G#m", "E"], ["B"]] },
+      { type: "bridge", label: "Puente 2", cue: "De las ruinas y", repeats: 1, measures: [["E", "B"], ["E", "B"], ["G#m", "E"], ["B"], ["G#m", "E"], ["B"]] },
+      { type: "chorus", label: "Coro", cue: "Oh no hay nada", repeats: 2, measures: [["B"], ["G#m"], ["E"], ["B"]] },
+      { type: "bridge", label: "Puente 2", cue: "De las ruinas y", repeats: 2, measures: [["E", "B"], ["E", "B"], ["G#m", "E"], ["B"]] },
+      { type: "outro", label: "Final", cue: "Sé que solo tú", repeats: 1, measures: [["G#m", "E"], ["B"]] }
+    ]
   }),
+  // No vas a parar (Unstoppable God). Chart oficial EW capo: KEY B // CAPO 4: G
+  // (CCLI 7011436). Guardado en B (sonando); el 16/10 va en D (+3).
+  // https://www.elevationworship.com/music/unstoppable-god
+  // https://www.datocms-assets.com/60663/1644437100-unstoppablegod-capo.pdf
   grupoB("no-vas-a-parar", "No vas a parar", "D", "2026-10-16", {
     artist: "Elevation Worship",
-    chartUrl: "https://www.cifraclub.com/elevation-worship/no-vas-a-parar/"
+    chartKey: "B",
+    sourceKey: "B",
+    capo: 4, // formas de G en el PDF; suena B
+    chartUrl: "https://www.elevationworship.com/music/unstoppable-god",
+    youtubeUrl: "https://www.youtube.com/watch?v=9k1LeuILXiI",
+    youtubeVideoId: "9k1LeuILXiI",
+    sections: [
+      { type: "intro", label: "Intro", repeats: 2, measures: [["F#"], ["G#m"], ["E"]] },
+      { type: "verse", label: "Verso 1", cue: "Cielo y tierra", repeats: 1, measures: [["F#"], ["G#m"], ["E"], ["F#"], ["G#m"], ["E"], ["F#"], ["G#m"], ["E"], ["F#"], ["G#m"], ["E"]] },
+      { type: "verse", label: "Verso 2", cue: "Mis cadenas", repeats: 1, measures: [["F#"], ["G#m"], ["E"], ["F#"], ["G#m"], ["E"], ["F#"], ["G#m"], ["E"], ["F#"], ["G#m"], ["E"]] },
+      { type: "chorus", label: "Coro", cue: "Tu gloria Señor", repeats: 1, measures: [["B"], ["C#m", "G#m", "E"], ["B"], ["C#m", "G#m", "E"]] },
+      { type: "interlude", label: "Vuelta", repeats: 1, measures: [["F#"], ["G#m"]] },
+      { type: "verse", label: "Verso 3", cue: "Libre soy", repeats: 1, measures: [["F#"], ["G#m"], ["E"], ["F#"], ["G#m"], ["E"], ["F#"], ["G#m"], ["E"], ["F#"], ["G#m"], ["E"]] },
+      { type: "verse", label: "Verso 4", cue: "Las tinieblas", repeats: 1, measures: [["F#"], ["G#m"], ["E"], ["F#"], ["G#m"], ["E"], ["F#"], ["G#m"], ["E"], ["F#"], ["G#m"], ["E"]] },
+      { type: "chorus", label: "Coro", cue: "Tu gloria Señor", repeats: 2, measures: [["B"], ["C#m", "G#m", "E"], ["B"], ["C#m", "G#m", "E"]] },
+      { type: "interlude", label: "Instrumental", repeats: 1, measures: [["B"], ["B/D#"], ["E"], ["F#"], ["G#m"], ["B"], ["E"]] },
+      { type: "bridge", label: "Puente", cue: "Todo es posible", repeats: 2, measures: [["B"], ["B/D#"], ["E"], ["F#"], ["G#m"], ["B"], ["E"]] },
+      { type: "interlude", label: "Instrumental", repeats: 1, measures: [["B"], ["B/D#"], ["E"], ["F#"], ["G#m"], ["B"], ["E"]] },
+      { type: "outro", label: "Final", repeats: 1, measures: [["B"], ["C#m"], ["G#m"], ["E"], ["B"], ["C#m"], ["G#m"]] }
+    ]
   }),
-  grupoB("a-ti-adoramos", "A ti adoramos", "D", "2026-10-16"),
+  grupoB("a-ti-adoramos", "A ti adoramos", "D", "2026-10-16", {
+    youtubeUrl: "https://www.youtube.com/watch?v=aR2P5_r_IhE",
+    youtubeVideoId: "aR2P5_r_IhE"
+  }),
   // Cifra Club, Adoración La IBI, tono G, sin capo. El 31/10 está en F:
   // el escenario transpone. La tercera parte no escribe acorde en la primera
   // línea. Los de una misma línea comparten el compás. Sólo acordes.
@@ -2183,6 +2736,8 @@ const grupoBSongs = [
     artist: "La IBI",
     sourceKey: "G",
     chartUrl: "https://www.cifraclub.com/la-ibi/santo-por-siempre/",
+    youtubeUrl: "https://www.youtube.com/watch?v=1CxEg0H6Q-4",
+    youtubeVideoId: "1CxEg0H6Q-4",
     sections: [
       { type: "intro", label: "Intro", repeats: 1, measures: [["C", "Em", "D", "Bm"], ["Em", "D", "G"]] },
       { type: "verse", label: "Verso", repeats: 1, cue: "Mil generaciones", measures: [["G"], ["C", "G"], ["Em", "D"], ["C"]] },
@@ -2201,40 +2756,129 @@ const grupoBSongs = [
       { type: "outro", label: "Final", repeats: 1, cue: "Y por siempre es", measures: [["Am7"], ["D"], ["G", "C", "G"]] }
     ]
   }),
+  // Digno (Worthy). Chart oficial Elevation ES en Eb, 67.5 BPM.
+  // https://www.datocms-assets.com/60663/1643920106-hhbe_chords-spanish_worthy_letters.pdf
   grupoB("digno-worthy", "Digno (Worthy)", "C", "2026-10-16", {
     groups: ["B", "C"],
     artist: "Elevation Worship",
-    chartUrl: "https://www.cifraclub.com/elevation-worship/digno/"
+    chartKey: "Eb",
+    sourceKey: "Eb",
+    tempoBpm: 68,
+    chartUrl: "https://www.elevationworship.com/music/digno",
+    youtubeUrl: "https://www.youtube.com/watch?v=rx_alw9-jTs",
+    youtubeVideoId: "rx_alw9-jTs",
+    sections: [
+      { type: "intro", label: "Intro", repeats: 1, measures: [["Cm", "Eb"], ["Ab", "Bb"], ["Cm", "Eb"], ["Ab", "Bb"]] },
+      { type: "verse", label: "Verso 1", cue: "Cargaste Tú mi", repeats: 1, measures: [["Eb"], ["Bbsus", "Bb"], ["Eb/G"], ["Ab"], ["Eb/Bb", "Bb"], ["Eb"], ["Bbsus", "Bb"], ["Eb/G"], ["Ab"], ["Eb/Bb", "Bb"]] },
+      { type: "chorus", label: "Coro", cue: "Digno de alabar", repeats: 1, measures: [["Ab"], ["Bb"], ["Eb/G"], ["Cm"], ["Ab"], ["Bb"], ["Eb/G"], ["Cm"]] },
+      { type: "interlude", label: "Turn", repeats: 1, measures: [["Cm", "Eb"], ["Ab", "Bb"], ["Cm", "Eb"], ["Ab", "Bb"]] },
+      { type: "verse", label: "Verso 2", cue: "Vergüenza huye hoy", repeats: 1, measures: [["Eb"], ["Bbsus", "Bb"], ["Eb/G"], ["Ab"], ["Eb/Bb", "Bb"], ["Eb"], ["Bbsus", "Bb"], ["Eb/G"], ["Ab"], ["Eb/Bb", "Bb"]] },
+      { type: "chorus", label: "Coro 2", cue: "Digno de alabar", repeats: 1, measures: [["Ab"], ["Cm", "Bb"], ["Eb/G"], ["Cm"], ["Bb"], ["Ab"], ["Cm", "Bb"], ["Eb/G"], ["Cm", "Bb"]] },
+      { type: "interlude", label: "Bridge instrumental", repeats: 1, measures: [["Ab"], ["Fm"], ["Cm"], ["Bbsus", "Eb/G"]] },
+      { type: "bridge", label: "Puente", cue: "Sé exaltado hoy", repeats: 6, measures: [["Ab"], ["Fm"], ["Cm"], ["Bb", "Eb/G"]] },
+      { type: "interlude", label: "Bridge instrumental 2", repeats: 1, measures: [["Fm"], ["Cm"], ["Cm/Eb"], ["Bb"], ["Fm"], ["Cm"], ["Cm/Eb"], ["Bb", "Eb/G"]] },
+      { type: "chorus", label: "Coro 2", cue: "Digno de alabar", repeats: 2, measures: [["Ab"], ["Cm", "Bb"], ["Eb/G"], ["Cm"], ["Bb"], ["Ab"], ["Cm", "Bb"], ["Eb/G"], ["Cm", "Bb"]] },
+      { type: "outro", label: "Outro", repeats: 1, measures: [["Bb"], ["Ab"]] }
+    ]
   }),
+  // Autoridad. Chart oficial Elevation ES en C, 72 BPM (CCLI 7147497).
+  // https://www.datocms-assets.com/60663/1641839529-auth_spanish_letters.pdf
   grupoB("autoridad", "Autoridad", "Bb", "2026-10-16", {
     groups: ["A", "B"],
     artist: "Elevation Worship",
     chartKey: "C",
     sourceKey: "C",
-    chartUrl: "https://www.cifraclub.com/elevation-worship/autoridad/"
+    tempoBpm: 72,
+    chartUrl: "https://www.elevationworship.com/music/autoridad",
+    youtubeUrl: "https://www.youtube.com/watch?v=zITbjzVz2Lg",
+    youtubeVideoId: "zITbjzVz2Lg",
+    sections: [
+      { type: "verse", label: "Verso 1", cue: "La creación oyó", repeats: 1, measures: [["Am", "F"], ["C"], ["Am", "F"], ["C"], ["Am", "F"], ["C", "F"], ["Am", "G"], ["C"]] },
+      { type: "verse", label: "Verso 2", cue: "Toda la oscuridad", repeats: 1, measures: [["Am", "F"], ["C"], ["Am", "F"], ["C"], ["Am", "F"], ["C", "F", "Am"], ["G"], ["C"]] },
+      { type: "chorus", label: "Coro", cue: "Sólo tu voz", repeats: 1, measures: [["C", "F"], ["C/E", "F"], ["C", "F"], ["C/E", "F"]] },
+      { type: "verse", label: "Verso 3", cue: "Mi lucha tuya es", repeats: 1, measures: [["Am", "F"], ["C", "F"], ["Am", "F"], ["C", "F"], ["Am", "F"], ["C", "F", "Am"], ["G"], ["C"]] },
+      { type: "chorus", label: "Coro", cue: "Sólo tu voz", repeats: 2, measures: [["C", "F"], ["C/E", "F"], ["C", "F"], ["C/E", "F"]] },
+      { type: "bridge", label: "Puente 1", cue: "El cielo triunfará", repeats: 2, measures: [["C"], ["Am"], ["C/G"], ["F"], ["C"], ["Am"], ["C/G"], ["F"]] },
+      { type: "bridge", label: "Puente 2", cue: "El cielo triunfará", repeats: 1, measures: [["C"], ["Am"], ["C/G"], ["F"], ["C"], ["Am"], ["C/G"], ["F"]] },
+      { type: "chorus", label: "Coro", cue: "Sólo tu voz", repeats: 1, measures: [["C", "F"], ["C/E", "F"], ["C", "F"], ["C/E", "F"]] },
+      { type: "bridge", label: "Puente 3", cue: "El cielo triunfará", repeats: 1, measures: [["C"], ["F"], ["C/E"], ["F"], ["C/G"], ["Am"], ["C/E"], ["F", "C"]] }
+    ]
   }),
   grupoB("en-ti-estoy-firme", "En ti estoy firme", "C", "2026-10-25", {
     groups: ["B", "C"],
     artist: "Bethel Music"
+  ,
+    youtubeUrl: "https://www.youtube.com/watch?v=ckiDMGEmoME",
+    youtubeVideoId: "ckiDMGEmoME",
   }),
-  grupoB("imagen-de-dios", "Imagen de Dios", "C", "2026-10-25"),
-  grupoB("por-siempre", "Por siempre", "F", "2026-10-25"),
-  grupoB("gloria-a-cristo", "Gloria a Cristo", "E", "2026-10-25", { groups: ["B", "C"] }),
+  grupoB("imagen-de-dios", "Imagen de Dios", "C", "2026-10-25", {
+    youtubeUrl: "https://www.youtube.com/watch?v=uS1QgRpuffY",
+    youtubeVideoId: "uS1QgRpuffY"
+  }),
+  grupoB("por-siempre", "Por siempre", "F", "2026-10-25", {
+    youtubeUrl: "https://www.youtube.com/watch?v=rFvQ9hNUxSw",
+    youtubeVideoId: "rFvQ9hNUxSw"
+  }),
+  grupoB("gloria-a-cristo", "Gloria a Cristo", "E", "2026-10-25", {
+    groups: ["B", "C"],
+    youtubeUrl: "https://www.youtube.com/watch?v=MKehzJ7T5tk",
+    youtubeVideoId: "MKehzJ7T5tk"
+  }),
+  // Cifra Club Planetshakers, tono G. Una línea = un compás. Sólo acordes.
   grupoB("este-es-el-dia", "Este es el día", "A", "2026-10-30", {
     artist: "Planetshakers",
     chartKey: "G",
     sourceKey: "G",
-    chartUrl: "https://www.cifraclub.com/planetshakers/este-es-el-dia/"
+    chartUrl: "https://www.cifraclub.com/planetshakers/este-es-el-dia/",
+    youtubeUrl: "https://www.youtube.com/watch?v=0E1nGMV1Teg",
+    youtubeVideoId: "0E1nGMV1Teg",
+    sections: [
+      { type: "intro", label: "Intro", repeats: 1, measures: [["C", "Em", "D", "G"]] },
+      { type: "verse", label: "Verso 1", cue: "Este es el día que", repeats: 1, measures: [["C", "Em", "D"], ["G", "C", "Em", "D", "G"], ["C", "Em", "D"], ["G", "C", "Em", "D"]] },
+      { type: "interlude", label: "Whooo", repeats: 1, measures: [["C", "Em", "D", "G"]] },
+      { type: "verse", label: "Verso 2", cue: "Este es el día que", repeats: 1, measures: [["C", "Em", "D"], ["G", "C", "Em", "D", "G"], ["C", "Em", "D"], ["G", "C", "Em", "D"]] },
+      { type: "prechorus", label: "Pre-coro", cue: "Hay un canto muy especial", repeats: 1, measures: [["Em", "D"], ["C", "G"], ["Em", "D", "C"]] },
+      { type: "chorus", label: "Coro", cue: "Y yo cantaré", repeats: 1, measures: [["C", "Em", "D"], ["G", "C", "Em", "D", "G"], ["C", "Em", "D"], ["G", "C", "Em", "D"]] },
+      { type: "interlude", label: "Whooo", repeats: 1, measures: [["C", "Em", "D", "G"]] },
+      { type: "bridge", label: "Puente", cue: "Este es el día que", repeats: 2, measures: [["C"], ["C"], ["D"], ["C"], ["C"], ["D"]] }
+    ]
   }),
-  grupoB("abre-los-cielos", "Abre los cielos", "F", "2026-10-30"),
-  grupoB("el-que-resucito", "El que resucitó", "F", "2026-10-30"),
+  grupoB("abre-los-cielos", "Abre los cielos", "F", "2026-10-30", {
+    youtubeUrl: "https://www.youtube.com/watch?v=SLvROxbmBDE",
+    youtubeVideoId: "SLvROxbmBDE"
+  }),
+  grupoB("el-que-resucito", "El que resucitó", "F", "2026-10-30", {
+    youtubeUrl: "https://www.youtube.com/watch?v=O6kqO9AKZE0",
+    youtubeVideoId: "O6kqO9AKZE0"
+  }),
+  // Cifra Club Majo y Dan, tono F#. Una línea = un compás. Sólo acordes.
   grupoB("tu-proveeras", "Tú proveerás", "F", "2026-10-30", {
     groups: ["B", "C"],
     artist: "Majo y Dan, Christine D'Clario",
-    chartUrl: "https://www.cifraclub.com/majo-y-dan/tu-proveeras-part-christine-d-clario/"
+    chartKey: "F#",
+    sourceKey: "F#",
+    chartUrl: "https://www.cifraclub.com/majo-y-dan/tu-proveeras-part-christine-d-clario/",
+    youtubeUrl: "https://www.youtube.com/watch?v=VPKKh9Aikbo",
+    youtubeVideoId: "VPKKh9Aikbo",
+    sections: [
+      { type: "verse", label: "Verso 1", cue: "En medio del desierto", repeats: 1, measures: [["F#"], ["F#"], ["B"], ["C#"], ["D#m"], ["F#/A#"], ["B", "C#", "F#"]] },
+      { type: "verse", label: "Verso 2", cue: "Moisés golpeó la roca", repeats: 1, measures: [["F#"], ["F#"], ["B"], ["C#"], ["D#m"], ["F#/A#"], ["B", "C#", "F#"]] },
+      { type: "chorus", label: "Coro", cue: "Tú proveerás", repeats: 1, measures: [["F#"], ["B"], ["D#m", "C#"], ["F#/A#"], ["B"], ["C#", "F#"]] },
+      { type: "verse", label: "Verso 3", cue: "La viuda de Sarepta", repeats: 1, measures: [["F#"], ["F#"], ["B"], ["C#"], ["D#m"], ["F#/A#"], ["B", "C#", "F#"], ["B", "C#", "F#"]] },
+      { type: "chorus", label: "Coro", cue: "Tú proveerás", repeats: 1, measures: [["F#"], ["B"], ["D#m", "C#"], ["F#/A#"], ["B"], ["D#m", "C#"]] },
+      { type: "chorus", label: "Coro", cue: "Tú proveerás", repeats: 1, measures: [["F#"], ["B"], ["D#m", "C#"], ["F#/A#"], ["B"], ["C#", "B", "F#/A#", "C#"]] },
+      { type: "interlude", label: "Interludio", repeats: 1, measures: [["B", "F#/A#", "C#"], ["B", "D#m", "C#"], ["B", "C#4", "C#"]] },
+      { type: "bridge", label: "Puente", cue: "Corazón, no te afanes", repeats: 1, measures: [["B"], ["F#/A#", "C#"], ["B"]] }
+    ]
   }),
-  grupoB("como-en-el-cielo", "Como en el cielo", "C", "2026-10-30"),
-  grupoB("bondad-de-dios", "Bondad de Dios", "F", "2026-10-30")
+  grupoB("como-en-el-cielo", "Como en el cielo", "C", "2026-10-30", {
+    youtubeUrl: "https://www.youtube.com/watch?v=uDb5qFQblmg",
+    youtubeVideoId: "uDb5qFQblmg"
+  }),
+  grupoB("bondad-de-dios", "Bondad de Dios", "F", "2026-10-30", {
+    youtubeUrl: "https://www.youtube.com/watch?v=LveZsAhVbws",
+    youtubeVideoId: "LveZsAhVbws"
+  })
 ];
 
 // Grande eres Dios (Great Are You Lord). Cifra Club, All Sons & Daughters, en D.
@@ -2243,18 +2887,38 @@ const GRANDE_ERES_DIOS_VERSO = [["D", "F#m"], ["E"], ["D", "F#m"], ["E"], ["D", 
 const GRANDE_ERES_DIOS_CORO = [["D", "F#m"], ["E"], ["D", "F#m"], ["E"]];
 
 const grupoCSongs = [
-  grupoB("el-vive", "El Vive", "E", "2026-10-04", {
+  // Vive (Risen). Cifra Club Job González (misma canción de Israel Houghton),
+  // tono E. Una línea = un compás. Sólo acordes.
+  grupoB("el-vive", "Vive", "E", "2026-10-04", {
     groups: ["C"],
     artist: "Israel Houghton",
-    chartUrl: "https://www.cifraclub.com/israel-houghton/el-vive/",
+    sourceKey: "E",
+    chartUrl: "https://www.cifraclub.com/job-gonzalez/el-vive/",
     youtubeUrl: "https://www.youtube.com/watch?v=JSdw0pblPqs",
-    youtubeVideoId: "JSdw0pblPqs"
+    youtubeVideoId: "JSdw0pblPqs",
+    sections: [
+      { type: "intro", label: "Intro", repeats: 1, measures: [["E/G#", "A", "C#m", "B"], ["E/G#", "A", "C#m", "B"]] },
+      { type: "chorus", label: "Coro", cue: "Vive, El vive", repeats: 1, measures: [["E/G#", "A", "C#m", "B"], ["E/G#", "A", "C#m", "B"], ["E/G#", "A", "C#m", "B"], ["E/G#", "A", "C#m", "B"]] },
+      { type: "chorus", label: "Oh", cue: "Oh, oh, aleluya", repeats: 1, measures: [["E/G#", "A", "C#m", "B"], ["E/G#", "A", "C#m", "B"]] },
+      { type: "verse", label: "Verso", cue: "Muerte dónde estás", repeats: 1, measures: [["C#m", "E/G#", "A", "E", "B"], ["C#m", "B/D#", "E", "A", "E/G#", "B"], ["C#m", "E/G#", "A", "E", "B"], ["C#m", "B/D#", "E", "A", "E/G#", "B"]] },
+      { type: "prechorus", label: "Pre-coro", cue: "Oh, oh, aleluya", repeats: 1, measures: [["E"], ["A"]] },
+      { type: "chorus", label: "Oh", cue: "Oh, oh, aleluya", repeats: 1, measures: [["E/G#", "A", "C#m", "B"], ["E/G#", "A", "C#m", "B", "A"]] },
+      { type: "verse", label: "Verso", cue: "El resucitó", repeats: 1, measures: [["C#m", "E/G#", "A", "E", "B"], ["C#m", "B/D#", "E", "A", "E/G#", "B"]] },
+      { type: "prechorus", label: "Pre-coro", cue: "Oh, oh, aleluya", repeats: 1, measures: [["E"], ["A"]] },
+      { type: "chorus", label: "Coro", cue: "Vive, El vive", repeats: 1, measures: [["E/G#", "A", "C#m", "B"], ["E/G#", "A", "C#m", "B"], ["E/G#", "A", "C#m", "B"], ["E/G#", "A", "C#m", "B"], ["E/G#", "A", "C#m", "B"], ["E/G#", "A", "C#m", "B", "A", "B"]] },
+      { type: "interlude", label: "Interludio", repeats: 1, measures: [["C#m", "A", "B", "C#m"]] },
+      { type: "bridge", label: "Puente", cue: "El mismo Poder que", repeats: 2, measures: [["A", "B", "C#m"], ["A", "B", "E"]] },
+      { type: "chorus", label: "Coro", cue: "Vive, El vive", repeats: 1, measures: [["E/G#", "A", "C#m", "B"], ["E/G#", "A", "C#m", "B"], ["E/G#", "A", "C#m", "B"], ["E/G#", "A", "C#m", "B"]] },
+      { type: "outro", label: "Aleluya", cue: "Aleluya", repeats: 1, measures: [["E/G#", "A", "C#m", "B"], ["E/G#", "A", "C#m", "B"], ["E/G#", "A", "C#m", "B"], ["E/G#", "A", "C#m", "B", "E"]] }
+    ]
   }),
   grupoB("grande-eres-dios", "Grande eres Dios", "D", "2026-10-04", {
     groups: ["C"],
     artist: "All Sons & Daughters",
     sourceKey: "D",
     chartUrl: "https://www.cifraclub.com/all-sons-and-daughters/great-are-you-lord/",
+    youtubeUrl: "https://www.youtube.com/watch?v=8eUTaASN4Bw",
+    youtubeVideoId: "8eUTaASN4Bw",
     sections: [
       { type: "intro", label: "Intro", repeats: 2, measures: [["D", "F#m"], ["E"]] },
       { type: "verse", label: "Verse", cue: "You give life, You", repeats: 1, measures: GRANDE_ERES_DIOS_VERSO },
@@ -2264,6 +2928,7 @@ const grupoCSongs = [
       { type: "outro", label: "Ending", repeats: 1, measures: [["D", "F#m", "E"]] }
     ]
   }),
+  // Cifra Club Leeland (Way Maker), tono E. Una línea = un compás. Sólo acordes.
   grupoB("milagroso", "Milagroso", "D", "2026-10-04", {
     groups: ["C"],
     artist: "Leeland",
@@ -2271,35 +2936,122 @@ const grupoCSongs = [
     sourceKey: "E",
     chartUrl: "https://www.cifraclub.com/leeland/way-maker/",
     youtubeUrl: "https://www.youtube.com/watch?v=iJCV_2H9xD0",
-    youtubeVideoId: "iJCV_2H9xD0"
+    youtubeVideoId: "iJCV_2H9xD0",
+    sections: [
+      { type: "verse", label: "Verso 1", cue: "You are here, moving", repeats: 1, measures: [["A", "E"], ["B"], ["C#m"], ["A", "E"], ["B"], ["C#m"]] },
+      { type: "verse", label: "Verso 1", cue: "You are here, moving", repeats: 1, measures: [["A", "E"], ["B"], ["C#m"], ["A", "E"], ["B"], ["C#m"]] },
+      { type: "chorus", label: "Coro", cue: "Way maker, miracle", repeats: 2, measures: [["A", "E"], ["B"], ["C#m"]] },
+      { type: "verse", label: "Verso 2", cue: "You are here, touching", repeats: 1, measures: [["A", "E"], ["B"], ["C#m"], ["A", "E"], ["B"], ["C#m"], ["A", "E"], ["B"], ["C#m"], ["A", "E"], ["B"], ["C#m"]] },
+      { type: "chorus", label: "Coro", cue: "Way maker, miracle", repeats: 4, measures: [["A", "E"], ["B"], ["C#m"]] },
+      { type: "tag", label: "Tag", cue: "That is who You are", repeats: 1, measures: [["A"], ["E/G#"], ["B"]] }
+    ]
   }),
-  grupoB("digno-eres-de-gloria", "Digno eres de gloria", "D", "2026-10-04", { groups: ["C"] }),
+  grupoB("digno-eres-de-gloria", "Digno eres de gloria", "D", "2026-10-04", {
+    groups: ["C"],
+    youtubeUrl: "https://www.youtube.com/watch?v=Tl-IknxUuXw",
+    youtubeVideoId: "Tl-IknxUuXw"
+  }),
+  // Cifra Club Hillsong UNITED, tono E. Una línea = un compás. Sólo acordes.
   grupoB("es-nuestro-dios", "Es nuestro Dios", "E", "2026-10-04", {
     groups: ["C"],
     artist: "Hillsong UNITED",
     sourceKey: "E",
-    chartUrl: "https://www.cifraclub.com/hillsong-united/es-nuestro-dios/"
+    chartUrl: "https://www.cifraclub.com/hillsong-united/es-nuestro-dios/",
+    youtubeUrl: "https://www.youtube.com/watch?v=FF6asMZ53bg",
+    youtubeVideoId: "FF6asMZ53bg",
+    sections: [
+      { type: "intro", label: "Intro", repeats: 1, measures: [["E"], ["G#m7"], ["C#m7"], ["A"]] },
+      { type: "verse", label: "Verso 1", cue: "Tu amor inundó", repeats: 1, measures: [["E", "G#m7", "C#m7"], ["A", "E"], ["G#m7", "C#m7"], ["A", "B"]] },
+      { type: "chorus", label: "Coro", cue: "Y vengo ante tus pies", repeats: 1, measures: [["E", "A", "F#m7", "B"], ["E", "A"]] },
+      { type: "interlude", label: "Interludio", repeats: 1, measures: [["E"], ["G#m7"], ["C#m7"], ["A"]] },
+      { type: "verse", label: "Verso 2", cue: "Tu presencia en mí", repeats: 1, measures: [["E", "G#m7", "C#m7"], ["A", "E"], ["G#m7", "C#m7"], ["A", "B"]] },
+      { type: "chorus", label: "Coro", cue: "Y vengo ante tus pies", repeats: 1, measures: [["E", "A", "F#m7", "B"], ["E", "A"]] },
+      { type: "instrumental", label: "Instrumental", repeats: 3, measures: [["E"], ["B"], ["F#m7"], ["C#m7"], ["A"], ["E"]] },
+      { type: "bridge", label: "Puente", cue: "Todo lo diste tú por mí", repeats: 1, measures: [["E"], ["B"], ["F#m7", "C#m7"], ["A", "E"], ["E"], ["B"], ["F#m7", "C#m7"], ["A", "E"]] },
+      { type: "chorus", label: "Coro 2", cue: "Y vengo ante tus pies", repeats: 1, measures: [["B", "E", "A", "F#m7", "B"], ["G#m7", "A", "F#m7"], ["B", "E", "A", "F#m7", "B"], ["E", "A"]] },
+      { type: "bridge", label: "Puente", cue: "Todo lo diste tú por mí", repeats: 1, measures: [["E"], ["B"], ["F#m7", "C#m7"], ["A", "E", "E"], ["B"], ["F#m7", "C#m7"], ["A", "E"]] }
+    ]
   }),
-  grupoB("eres-libre", "Eres libre", "G", "2026-10-10", { groups: ["C"] }),
-  grupoB("no-hay-otro-nombre-igual", "No hay otro nombre igual", "C", "2026-10-10", { groups: ["C"] }),
-  grupoB("mismo-dios", "Mismo Dios", "F", "2026-10-10", { groups: ["C"] }),
+  grupoB("eres-libre", "Eres libre", "G", "2026-10-10", {
+    groups: ["C"],
+    youtubeUrl: "https://www.youtube.com/watch?v=-N9-3U-npto",
+    youtubeVideoId: "-N9-3U-npto"
+  }),
+  grupoB("no-hay-otro-nombre-igual", "No hay otro nombre igual", "C", "2026-10-10", {
+    groups: ["C"],
+    youtubeUrl: "https://www.youtube.com/watch?v=2BuifDijlFY",
+    youtubeVideoId: "2BuifDijlFY"
+  }),
+  grupoB("mismo-dios", "Mismo Dios", "F", "2026-10-10", {
+    groups: ["C"],
+    youtubeUrl: "https://www.youtube.com/watch?v=h1lpwd41Cwg",
+    youtubeVideoId: "h1lpwd41Cwg"
+  }),
+  // Cifra Club Leeland (Lion And The Lamb), tono B. Una línea = un compás. Sólo acordes.
   grupoB("cordero-y-el-leon", "Cordero y el León", "D", "2026-10-17", {
     groups: ["C"],
     artist: "Leeland",
     chartKey: "B",
     sourceKey: "B",
-    chartUrl: "https://www.cifraclub.com/leeland/lion-and-the-lamb/"
+    chartUrl: "https://www.cifraclub.com/leeland/lion-and-the-lamb/",
+    youtubeUrl: "https://www.youtube.com/watch?v=yafdt5ERjUI",
+    youtubeVideoId: "yafdt5ERjUI",
+    sections: [
+      { type: "intro", label: "Intro", repeats: 1, measures: [["B9"], ["E"], ["B9"], ["E"]] },
+      { type: "verse", label: "Verso 1", cue: "He's coming on the clouds", repeats: 1, measures: [["B9"], ["F#", "E"], ["G#m"], ["F#", "E"], ["F#"]] },
+      { type: "chorus", label: "Coro", cue: "Our God is the lion", repeats: 1, measures: [["B9", "F#", "G#m"], ["F#", "E"], ["F#"], ["B9", "F#", "G#m"], ["F#", "E"], ["F#", "E"], ["F#"]] },
+      { type: "interlude", label: "Interludio", repeats: 1, measures: [["B9"], ["E"]] },
+      { type: "verse", label: "Verso 2", cue: "So open up the gates", repeats: 1, measures: [["B9", "F#", "E"], ["G#m", "F#", "E"], ["F#"]] },
+      { type: "chorus", label: "Coro", cue: "Our God is the lion", repeats: 1, measures: [["B9", "F#", "G#m"], ["F#", "E"], ["F#"], ["B9", "F#", "G#m"], ["F#", "E"], ["F#", "E"], ["F#"]] },
+      { type: "interlude", label: "Interludio", repeats: 1, measures: [["C#m"], ["B/D#"], ["E"], ["F#"]] },
+      { type: "bridge", label: "Puente", cue: "Who can stop the lord", repeats: 1, measures: [["C#m", "B/D#", "E"], ["F#"]] },
+      { type: "chorus", label: "Coro", cue: "Our God is the lion", repeats: 1, measures: [["B9"], ["B9", "F#", "G#m"], ["F#", "E"], ["F#"], ["B9", "F#", "G#m"], ["F#", "E"], ["F#", "E"], ["F#"]] },
+      { type: "outro", label: "Ending", repeats: 1, measures: [["B9"]] }
+    ]
   }),
+  // Cifra Club UPPERROOM, tono A. Una línea = un compás. Sólo acordes.
   grupoB("primer-amor", "Primer amor", "A", "2026-10-17", {
     groups: ["C"],
     artist: "UPPERROOM, Toma Tu Lugar",
     sourceKey: "A",
-    chartUrl: "https://www.cifraclub.com/upper-room-music/primer-amor/"
+    chartUrl: "https://www.cifraclub.com/upper-room-music/primer-amor/",
+    youtubeUrl: "https://www.youtube.com/watch?v=THTUEqjJS24",
+    youtubeVideoId: "THTUEqjJS24",
+    sections: [
+      { type: "intro", label: "Intro", repeats: 1, measures: [["A"], ["F#m"], ["E"], ["D"], ["A"]] },
+      { type: "verse", label: "Verso 1", cue: "He encontrado a un hombre", repeats: 1, measures: [["A"], ["F#m"], ["E"], ["D", "A"]] },
+      { type: "verse", label: "Verso 2", cue: "Y cuando pongo mi oido", repeats: 1, measures: [["A"], ["F#m"], ["E"], ["D", "A"]] },
+      { type: "prechorus", label: "Pre-coro", cue: "Mi corazón arde para Ti", repeats: 1, measures: [["E", "F#m", "D"], ["E", "F#m", "D"]] },
+      { type: "chorus", label: "Coro", cue: "Tú eres mi primer amor", repeats: 1, measures: [["A"], ["E", "F#m"], ["E"], ["D", "A"]] },
+      { type: "verse", label: "Verso 3", cue: "Y cuando pongo mi oido", repeats: 1, measures: [["A"], ["F#m"], ["E"], ["D", "A"]] },
+      { type: "prechorus", label: "Pre-coro", cue: "Mi corazón arde para Ti", repeats: 1, measures: [["E", "F#m", "D"], ["E", "F#m", "D"]] },
+      { type: "chorus", label: "Coro", cue: "Tú eres mi primer amor", repeats: 1, measures: [["A"], ["E", "F#m"], ["E"], ["D", "A"]] },
+      { type: "interlude", label: "Interludio", repeats: 1, measures: [["F#m"], ["A/E"]] },
+      { type: "bridge", label: "Puente", cue: "Mi Corazón entonará", repeats: 2, measures: [["F#m", "A/E"], ["A/E"], ["F#m"], ["A/E"]] },
+      { type: "bridge", label: "Puente 2", cue: "Abba Padre", repeats: 1, measures: [["F#m", "E/G#", "A"], ["A", "E/G#", "F#m"], ["F#m", "E/G#", "A"]] },
+      { type: "chorus", label: "Coro", cue: "Tú eres mi primer amor", repeats: 1, measures: [["A"]] }
+    ]
   }),
-  grupoB("levanto-un-aleluya", "Levanto un aleluya", "C", "2026-10-24", { groups: ["A", "C"] }),
-  grupoB("por-siempre-te-alabare", "Por siempre te alabaré", "D", "2026-10-24", { groups: ["C"] }),
-  grupoB("ya-no-soy-esclavo", "Ya no soy esclavo / Así peleo mis batallas", "A", "2026-10-24", { groups: ["C"] }),
-  grupoB("hermoso-nombre", "Hermoso nombre", "D", "2026-10-24", { groups: ["C"] }),
+  grupoB("levanto-un-aleluya", "Levanto un aleluya", "C", "2026-10-24", {
+    groups: ["A", "C"],
+    youtubeUrl: "https://www.youtube.com/watch?v=G2XtRuPfaAU",
+    youtubeVideoId: "G2XtRuPfaAU"
+  }),
+  grupoB("por-siempre-te-alabare", "Por siempre te alabaré", "D", "2026-10-24", {
+    groups: ["C"],
+    youtubeUrl: "https://www.youtube.com/watch?v=YznMk-k3Bts",
+    youtubeVideoId: "YznMk-k3Bts"
+  }),
+  grupoB("ya-no-soy-esclavo", "Ya no soy esclavo / Así peleo mis batallas", "A", "2026-10-24", {
+    groups: ["C"],
+    youtubeUrl: "https://www.youtube.com/watch?v=mq_1aTYFzqM",
+    youtubeVideoId: "mq_1aTYFzqM"
+  }),
+  grupoB("hermoso-nombre", "Hermoso nombre", "D", "2026-10-24", {
+    groups: ["C"],
+    youtubeUrl: "https://www.youtube.com/watch?v=ZoKsBeoEW18",
+    youtubeVideoId: "ZoKsBeoEW18"
+  }),
   // Worship Together, clave F, 90 BPM. Las barras | F(4) / / / | son un
   // acorde por compás. En las líneas de cifra, los acordes de la misma línea
   // comparten el compás. F(4) queda como está impreso. Sólo acordes.
@@ -2308,6 +3060,8 @@ const grupoCSongs = [
     artist: "Lakewood Music",
     tempoBpm: 90,
     lyricsUrl: "https://www.worshiptogether.com/es/canciones/decimos-amen-lakewood-music/",
+    youtubeUrl: "https://www.youtube.com/watch?v=__3XYC_1s0Q",
+    youtubeVideoId: "__3XYC_1s0Q",
     sections: [
       { type: "intro", label: "Intro", repeats: 2, measures: [["F(4)"], ["F"], ["F(4)"], ["F"]] },
       { type: "verse", label: "Verso 1", repeats: 1, cue: "Si dos o tres", measures: [["F"], ["F(4)"], ["Am", "G", "F"], ["F"], ["F(4)"], ["Dm", "Bb", "F"], ["Dm", "Bb", "F"]] },
@@ -2322,28 +3076,100 @@ const grupoCSongs = [
       { type: "tag", label: "Tag", repeats: 1, cue: "Todas tus promesas", measures: [["Dm"], ["Bb", "F"], ["Dm"], ["Bb", "F"]] }
     ]
   }),
-  grupoB("revelacion", "Revelación", "F", "2026-10-31", { groups: ["C"] }),
-  grupoB("cuan-grande-es-dios", "Cuán grande es Dios", "F", "2026-10-31", { groups: ["C"] })
+  grupoB("revelacion", "Revelación", "F", "2026-10-31", {
+    groups: ["C"],
+    youtubeUrl: "https://www.youtube.com/watch?v=aFqoVoV18VY",
+    youtubeVideoId: "aFqoVoV18VY"
+  }),
+  grupoB("cuan-grande-es-dios", "Cuán grande es Dios", "F", "2026-10-31", {
+    groups: ["C"],
+    youtubeUrl: "https://www.youtube.com/watch?v=drFvhcWYS3U",
+    youtubeVideoId: "drFvhcWYS3U"
+  })
 ];
 
 const grupoAOctober = [
+  // Algo nuevo viene (New Thing Coming). Chart oficial EW en Eb, 91 BPM
+  // (CCLI 7231485 / ES 7242213). El 03/10 va en Db (−1).
+  // https://www.elevationworship.com/music/new-thing-coming
+  // https://www.datocms-assets.com/60663/1720660196-elevationworship_newthingcoming_chords.pdf
   grupoB("algo-nuevo-viene", "Algo nuevo viene", "Db", "2026-10-03", {
     groups: ["A"],
-    artist: "Elevation Worship"
+    artist: "Elevation Worship",
+    chartKey: "Eb",
+    sourceKey: "Eb",
+    tempoBpm: 91,
+    chartUrl: "https://www.elevationworship.com/music/new-thing-coming",
+    youtubeUrl: "https://www.youtube.com/watch?v=1_AXP1gVK4c",
+    youtubeVideoId: "1_AXP1gVK4c",
+    sections: [
+      { type: "intro", label: "Intro", repeats: 2, measures: [["Bb/Eb", "Eb"], ["Fm/Eb", "Eb"]] },
+      { type: "verse", label: "Verso 1", cue: "Avivamiento", repeats: 1, measures: [["Bb/Eb", "Eb"], ["Fm/Eb", "Eb"], ["Bb/Eb", "Eb"], ["Fm/Eb", "Eb"], ["Fm"], ["Ab"]] },
+      { type: "verse", label: "Verso 2", cue: "Siento un cambio", repeats: 1, measures: [["Bb/Eb", "Eb"], ["Fm/Eb", "Eb"], ["Bb/Eb", "Eb"], ["Fm/Eb", "Eb"], ["Fm"], ["Bb"], ["Eb"]] },
+      { type: "chorus", label: "Coro", cue: "Las tinieblas temblarán", repeats: 1, measures: [["Eb/G"], ["Fm"], ["Eb/G"], ["Ab"], ["Eb/G"], ["Fm"], ["Eb/G"], ["Ab"], ["Eb/G"], ["Fm"], ["Eb/G"], ["Ab"], ["Eb/G"], ["Fm"], ["Eb/G"], ["Ab"]] },
+      { type: "tag", label: "Tag", cue: "Algo nuevo viene", repeats: 1, measures: [["Eb/G"], ["Fm"], ["Eb/G"], ["Ab"], ["Eb/G"], ["Fm"], ["Eb/G"], ["Ab"]] },
+      { type: "verse", label: "Verso 3", cue: "Una unción fresca", repeats: 1, measures: [["Bb/Eb", "Eb"], ["Fm/Eb", "Eb"], ["Bb/Eb", "Eb"], ["Fm/Eb", "Eb"], ["Fm"], ["Bb"], ["Eb"]] },
+      { type: "verse", label: "Verso 4", cue: "Nunca he vivido", repeats: 1, measures: [["Bb/Eb", "Eb"], ["Fm/Eb", "Eb"], ["Bb/Eb", "Eb"], ["Fm/Eb", "Eb"], ["Fm"], ["Bb"], ["Eb"]] },
+      { type: "chorus", label: "Coro", cue: "Las tinieblas temblarán", repeats: 1, measures: [["Eb/G"], ["Fm"], ["Eb/G"], ["Ab"], ["Eb/G"], ["Fm"], ["Eb/G"], ["Ab"], ["Eb/G"], ["Fm"], ["Eb/G"], ["Ab"], ["Eb/G"], ["Fm"], ["Eb/G"], ["Ab"]] },
+      { type: "interlude", label: "Instrumental", repeats: 1, measures: [["Cm"], ["Bb"], ["Eb/G"], ["Ab"]] },
+      { type: "bridge", label: "Puente", cue: "Veo avivamiento", repeats: 6, measures: [["Cm"], ["Bb"], ["Eb/G"], ["Ab"]] },
+      { type: "tag", label: "Tag puente", cue: "Viene ya", repeats: 2, measures: [["Cm"], ["Bb/D"], ["Eb"], ["Ab"]] },
+      { type: "chorus", label: "Coro", cue: "Las tinieblas temblarán", repeats: 1, measures: [["Eb/G"], ["Fm"], ["Eb/G"], ["Ab"], ["Eb/G"], ["Fm"], ["Eb/G"], ["Ab"], ["Eb/G"], ["Fm"], ["Eb/G"], ["Ab"], ["Eb/G"], ["Fm"], ["Eb/G"], ["Ab"]] },
+      { type: "tag", label: "Tag", cue: "Algo nuevo viene", repeats: 1, measures: [["Eb/G"], ["Fm"], ["Eb/G"], ["Ab"], ["Eb/G"], ["Fm"], ["Eb/G"], ["Ab"]] },
+      { type: "tag", label: "Vamp", cue: "Nueva es mi mente", repeats: 4, measures: [["Eb"], ["Bb/Eb", "Ab/Eb", "Bb/Eb"], ["Eb"], ["Bb/Eb", "Ab/Eb", "Bb/Eb"]] },
+      { type: "tag", label: "Tag", cue: "Algo nuevo viene", repeats: 2, measures: [["Eb/G"], ["Fm"], ["Eb/G"], ["Ab"]] },
+      { type: "bridge", label: "Puente 2", cue: "Veo avivamiento", repeats: 4, measures: [["Cm"], ["Bb/D"], ["Eb"], ["Ab"]] },
+      { type: "tag", label: "Tag puente", cue: "Viene ya", repeats: 2, measures: [["Cm"], ["Bb/D"], ["Eb"], ["Ab"]] },
+      { type: "interlude", label: "Instrumental", repeats: 2, measures: [["Cm"], ["Bb/D"], ["Eb"], ["Ab"]] },
+      { type: "bridge", label: "Puente final", cue: "Veo libertad", repeats: 1, measures: [["Cm"], ["Bb"], ["Eb"], ["Ab"], ["Cm"], ["Bb/D"], ["Eb/G"], ["Ab"]] }
+    ]
   }),
-  // Cifra Club imprime formas de G (capo 3, suena Bb). Se guarda esa nota, sin capo.
+  // Lo harás otra vez. Chart oficial Elevation ES en números, tono Eb, 86 BPM
+  // (CCLI 7093004). Multitracks EN a veces Bb; el PDF ES imprime Eb.
+  // https://www.datocms-assets.com/60663/1644770192-lo-haras-otra-vez-chords.pdf
   grupoB("lo-haras-otra-vez", "Lo harás otra vez", "D", "2026-10-03", {
     groups: ["A"],
     artist: "Elevation Worship",
-    chartKey: "G",
-    sourceKey: "G",
-    chartUrl: "https://www.cifraclub.com/elevation-worship/lo-haras-otra-vez/"
+    chartKey: "Eb",
+    sourceKey: "Eb",
+    tempoBpm: 86,
+    chartUrl: "https://www.elevationworship.com/music/lo-haras-otra-vez",
+    youtubeUrl: "https://www.youtube.com/watch?v=es34Nr2JovU",
+    youtubeVideoId: "es34Nr2JovU",
+    sections: [
+      { type: "intro", label: "Intro", repeats: 2, measures: [["Ab"], ["Ab"], ["Eb/G"], ["Eb/G"]] },
+      { type: "verse", label: "Verso 1", cue: "Muros rodeando estoy", repeats: 1, measures: [["Ab"], ["Eb/G"], ["Ab"], ["Eb"], ["Ab"], ["Eb/G"], ["Ab"], ["Eb"]] },
+      { type: "chorus", label: "Coro", cue: "En Ti confiaré", repeats: 1, measures: [["Ab/C", "Bb/D"], ["Eb"], ["Ab"], ["Ab/C", "Bb/D"], ["Eb"], ["Ab"], ["Eb/G"]] },
+      { type: "verse", label: "Verso 2", cue: "La noche no durará", repeats: 1, measures: [["Ab"], ["Eb/G"], ["Ab"], ["Eb"], ["Ab"], ["Eb/G"], ["Ab"], ["Eb"]] },
+      { type: "chorus", label: "Coro", cue: "En Ti confiaré", repeats: 2, measures: [["Ab/C", "Bb/D"], ["Eb"], ["Ab"], ["Ab/C", "Bb/D"], ["Eb"], ["Ab"], ["Eb/G"]] },
+      { type: "interlude", label: "Vuelta", repeats: 1, measures: [["Eb"], ["Eb/G"], ["Ab"], ["Eb/G"]] },
+      { type: "interlude", label: "Instrumental", repeats: 2, measures: [["Ab", "Eb/G"], ["Ab", "Bb/D"], ["Eb", "Bb/D"], ["Eb", "Eb/G"]] },
+      { type: "bridge", label: "Puente", cue: "Yo sé que Tú", repeats: 3, measures: [["Ab", "Eb/G"], ["Ab", "Bb/D"], ["Eb", "Bb/D"], ["Eb", "Eb/G"], ["Ab", "Eb/G"], ["Ab", "Bb/D"], ["Eb", "Bb/D"], ["Eb", "Eb/G"]] },
+      { type: "interlude", label: "Instrumental", repeats: 2, measures: [["Ab", "Eb/G"], ["Ab", "Bb/D"], ["Eb", "Bb/D"], ["Eb", "Eb/G"]] },
+      { type: "chorus", label: "Coro final", cue: "En Ti confiaré", repeats: 1, measures: [["Ab/C", "Bb/D"], ["Eb"], ["Ab"], ["Ab/C", "Bb/D"], ["Eb"], ["Ab"], ["Eb/G"]] }
+    ]
   }),
   // El chart está en Cm; no se guarda como tono mayor ni se copian compases.
+  // Cifra Club Marco Barrientos, tono Cm (chartKey C). Una línea = un compás;
+  // varios acordes en la misma línea comparten el compás. Sólo acordes.
   grupoB("pertenezco-a-cristo", "Pertenezco a Cristo", "D", "2026-10-03", {
     groups: ["A"],
     artist: "Marco Barrientos",
-    chartUrl: "https://www.cifraclub.com/marco-barrientos/pertenezco-a-cristo/"
+    chartKey: "C",
+    sourceKey: "C",
+    chartUrl: "https://www.cifraclub.com/marco-barrientos/pertenezco-a-cristo/",
+    youtubeUrl: "https://www.youtube.com/watch?v=jRUnKyvwXuc",
+    youtubeVideoId: "jRUnKyvwXuc",
+    sections: [
+      { type: "intro", label: "Intro", repeats: 1, measures: [["Cm", "Cm", "Bb/D", "Cm/Eb"], ["Cm", "Cm", "Bb/D", "Cm/Eb"], ["Bb", "Bb", "Cm", "Dm"], ["Bb", "Bb", "Cm", "Dm"]] },
+      { type: "verse", label: "Verso 1", cue: "Como león rugiente", repeats: 1, measures: [["Cm"], ["Bb"], ["Cm"], ["Eb", "Abmaj7", "G"], ["Cm"], ["Bb"], ["Gsus"], ["G"], ["Cm", "Cm", "Bb/D", "Cm/Eb"], ["Cm", "Cm", "Bb/D", "Cm"]] },
+      { type: "verse", label: "Verso 2", cue: "El Cristo fue a la cruz", repeats: 1, measures: [["Cm"], ["Bb"], ["Cm"], ["Eb", "Abmaj7", "G"], ["Cm"], ["Bb"], ["Gsus"], ["G"]] },
+      { type: "chorus", label: "Coro", cue: "Pertenezco a Cristo", repeats: 2, measures: [["Cm", "Bb", "Cm", "Bb"], ["Cm", "Bb", "Cm"], ["Cm", "Bb", "Cm", "Bb"], ["G"]] },
+      { type: "verse", label: "Verso 3", cue: "Clavando mis pecados", repeats: 1, measures: [["Cm"], ["Bb"], ["Cm"], ["Eb", "Abmaj7", "G"], ["Cm"], ["Bb"], ["Gsus"], ["G"], ["Cm", "Cm", "Bb/D", "Cm/Eb"], ["Cm", "Cm", "Bb/D", "Cm"]] },
+      { type: "verse", label: "Verso 4", cue: "Tembló la tierra", repeats: 1, measures: [["Cm"], ["Bb"], ["Cm"], ["Eb", "Abmaj7", "G"], ["Cm"], ["Bb"], ["Gsus"], ["G"]] },
+      { type: "chorus", label: "Coro", cue: "Pertenezco a Cristo", repeats: 2, measures: [["Cm", "Bb", "Cm", "Bb"], ["Cm", "Bb", "Cm"], ["Cm", "Bb", "Cm", "Bb"], ["G"]] },
+      { type: "interlude", label: "Instrumental", repeats: 1, measures: [["Cm", "Cm", "Bb/D", "Cm/Eb"], ["Cm", "Cm", "Bb/D", "Cm/Eb"]] }
+    ]
   }),
   // Israel Houghton, ChordLines, tono C, sin capo. No es el tema de Ingrid Rosario.
   // Un paréntesis es un compás aparte. Los acordes de una misma línea comparten el compás.
@@ -2351,6 +3177,8 @@ const grupoAOctober = [
     groups: ["A"],
     artist: "Israel Houghton",
     sourceKey: "C",
+    youtubeUrl: "https://www.youtube.com/watch?v=I5l-joRwTFk",
+    youtubeVideoId: "I5l-joRwTFk",
     sections: [
       { type: "verse", label: "Verso", repeats: 1, cue: "Lucha por nosotros", measures: [["Fmaj7", "Dm7"], ["Am7", "C"], ["Fmaj7", "Dm7"], ["C"], ["C", "D", "E"], ["Fmaj7", "Dm7"], ["Am7", "C"], ["Fmaj7", "Dm7"], ["C"]] },
       { type: "chorus", label: "Coro", repeats: 1, cue: "Vi viré no moriré", measures: [["C/E", "F", "G11", "F"], ["C", "Am7"], ["Bb", "C/D"]] },
@@ -2368,6 +3196,8 @@ const grupoAOctober = [
     sourceKey: "Bb",
     tempoBpm: 122,
     beatsPerMeasure: 4,
+    youtubeUrl: "https://www.youtube.com/watch?v=b23h_tNF8RE",
+    youtubeVideoId: "b23h_tNF8RE",
     sections: [
       { type: "verse", label: "Verse 1", repeats: 1, cue: "There is no shadow", measures: [["A"], ["A"], ["F#m7"], ["D", "A"]] },
       { type: "verse", label: "Verse 2", repeats: 1, cue: "There is no weapon", measures: [["A", "C#m7", "D"], ["A", "C#m7", "D"], ["F#m7", "E"], ["A/C#", "D", "A"]] },
@@ -2383,6 +3213,8 @@ const grupoAOctober = [
     groups: ["A"],
     artist: "Medley",
     sourceKey: "F",
+    youtubeUrl: "https://www.youtube.com/watch?v=CzBjhzk17OM",
+    youtubeVideoId: "CzBjhzk17OM",
     sections: [
       { type: "intro", label: "Intro", repeats: 2, measures: [["F"], ["F"], ["F", "G", "A", "A#", "C", "D"], ["D"], ["Bb"]] },
       { type: "verse", label: "Verso", repeats: 2, cue: "Aleluya, aleluya", measures: [["F", "A#"], ["F"]] },
@@ -2405,6 +3237,8 @@ const grupoAOctober = [
     sourceKey: "Ab",
     tempoBpm: 87,
     beatsPerMeasure: 2,
+    youtubeUrl: "https://www.youtube.com/watch?v=ik6zPFcaDM0",
+    youtubeVideoId: "ik6zPFcaDM0",
     sections: [
       { type: "intro", label: "Intro", repeats: 1, measures: [["Dbmaj7"], ["Eb(add4)"], ["Fm7"], ["Eb(add4)"]] },
       { type: "verse", label: "Verso", repeats: 1, cue: "You rendered heaven", measures: [["Dbmaj7"], ["Eb(add4)"], ["Fm7"], ["Eb(add4)"], ["Dbmaj7"], ["Eb(add4)"], ["Fm7"], ["Eb(add4)"]] },
@@ -2427,6 +3261,8 @@ const grupoAOctober = [
     chartKey: "Db",
     sourceKey: "Db",
     chartUrl: "https://www.cifraclub.com/bettel-music/sufrido-hijo-de-dios/",
+    youtubeUrl: "https://www.youtube.com/watch?v=IB0BHlXRFFY",
+    youtubeVideoId: "IB0BHlXRFFY",
     sections: [
       { type: "verse", label: "Verse 1", repeats: 1, cue: "Oh perfecto Hijo de", measures: [["Db", "Ab"], ["Db/F", "Gb", "Ab"], ["Db"], ["Ab"], ["Db/F", "Gb", "Ab"]] },
       { type: "chorus", label: "Coro", repeats: 1, cue: "Lloro y sangro", measures: [["Gb", "Db"], ["Ab"], ["Bbm"], ["Gb", "Ab", "Bbm"], ["Ab", "Gb", "Db"]] },
@@ -2442,6 +3278,8 @@ const grupoAOctober = [
     artist: "En Espíritu y en Verdad",
     sourceKey: "A",
     chartUrl: "https://www.cifraclub.com/en-espiritu-en-verdad/gracias-por-la-cruz/",
+    youtubeUrl: "https://www.youtube.com/watch?v=RjOETVI7Wxw",
+    youtubeVideoId: "RjOETVI7Wxw",
     sections: [
       { type: "intro", label: "Intro", repeats: 1, measures: [["A", "D", "E", "A"]] },
       { type: "verse", label: "Verso", repeats: 1, cue: "Gracias por la cruz", measures: [["A", "D", "E", "A"], ["A", "D", "E", "A"], ["F#m"], ["E", "D", "Bm", "A", "E"], ["A", "D", "E", "A"], ["D", "E", "A"], ["F#m"], ["E", "D", "Bm", "A", "E"]] },
@@ -2456,6 +3294,8 @@ const grupoAOctober = [
     artist: "Passion",
     sourceKey: "G",
     tempoBpm: 105,
+    youtubeUrl: "https://www.youtube.com/watch?v=5MChgCghLJg",
+    youtubeVideoId: "5MChgCghLJg",
     sections: [
       { type: "intro", label: "Intro", repeats: 1, measures: [["G"], ["C"]] },
       { type: "verse", label: "Verso", repeats: 1, cue: "Just one word You", measures: [["G", "C"], ["G", "C"], ["G", "C"], ["Em", "D"], ["C"]] },
@@ -2474,7 +3314,66 @@ const grupoAOctober = [
   })
 ];
 
-const indexedSongs = indexSongs(meetings, [praise, quienDicesQueSoy, fuegoDeDios, amorEsComoFuego, encuentremeOtraVez, quieroConocerAJesus, todaLenguaYTodaNacion, reyDeReyes, dignoDeAdorar, confiaEnDios, ruido, enTuMover, giveMeJesus, verLaVictoria, ...grupoAOctober, ...grupoBSongs, ...grupoCSongs]);
+// Jesús es. Planilla del 20/11 en F; sin chart todavía.
+const jesusEs = song("jesus-es", "Jesús es", "F", {
+  groups: ["A"],
+  dates: [{ id: "2026-11-20", key: "F" }]
+});
+
+// Grupo B noviembre: canciones nuevas sin chart todavía.
+const grupoBNovemberPending = [
+  song("rey-de-mi-corazon", "Rey de mi corazón", "A", {
+    groups: ["B"],
+    dates: [{ id: "2026-11-07", key: "A" }]
+  ,
+    youtubeUrl: "https://www.youtube.com/watch?v=exXml_YeS8E",
+    youtubeVideoId: "exXml_YeS8E",
+  }),
+  song("mi-corazon-es-tuyo", "Mi corazón es tuyo", "Bb", {
+    groups: ["B"],
+    dates: [{ id: "2026-11-07", key: "Bb" }]
+  ,
+    youtubeUrl: "https://www.youtube.com/watch?v=0LTzmA54YII",
+    youtubeVideoId: "0LTzmA54YII",
+  }),
+  song("manos-hacia-el-cielo", "Manos hacia el cielo", "C", {
+    groups: ["B"],
+    dates: [{ id: "2026-11-13", key: "C" }]
+  ,
+    youtubeUrl: "https://www.youtube.com/watch?v=oCBGWqh8ChI",
+    youtubeVideoId: "oCBGWqh8ChI",
+  }),
+  song("no-volvere-atras", "No volveré atrás", "C", {
+    groups: ["B"],
+    dates: [{ id: "2026-11-13", key: "C" }]
+  ,
+    youtubeUrl: "https://www.youtube.com/watch?v=UHnCpM7FV9o",
+    youtubeVideoId: "UHnCpM7FV9o",
+  }),
+  song("santo-upperroom", "Santo (UPPERROOM)", "D", {
+    groups: ["B"],
+    dates: [{ id: "2026-11-22", key: "D" }]
+  ,
+    youtubeUrl: "https://www.youtube.com/watch?v=EWfCEjFOGbQ",
+    youtubeVideoId: "EWfCEjFOGbQ",
+  }),
+  song("deseo-eterno", "Deseo eterno", "A", {
+    groups: ["B"],
+    dates: [{ id: "2026-11-22", key: "A" }]
+  ,
+    youtubeUrl: "https://www.youtube.com/watch?v=epuMzj5a12A",
+    youtubeVideoId: "epuMzj5a12A",
+  }),
+  song("siento-tu-amor", "Siento tu amor", "A", {
+    groups: ["B"],
+    dates: [{ id: "2026-11-22", key: "A" }]
+  ,
+    youtubeUrl: "https://www.youtube.com/watch?v=Q6WQ1DlzuAQ",
+    youtubeVideoId: "Q6WQ1DlzuAQ",
+  })
+];
+
+const indexedSongs = indexSongs(meetings, [praise, quienDicesQueSoy, fuegoDeDios, amorEsComoFuego, encuentremeOtraVez, quieroConocerAJesus, todaLenguaYTodaNacion, reyDeReyes, dignoDeAdorar, confiaEnDios, ruido, enTuMover, giveMeJesus, verLaVictoria, loQueVeo, miEsperanzaEstaEnJesus, jesusEs, ...grupoBNovemberPending, ...grupoAOctober, ...grupoBSongs, ...grupoCSongs]);
 
 for (const meeting of meetings) {
   for (const slot of meeting.lineup ?? []) {
@@ -2528,6 +3427,15 @@ for (const song of songs) {
 
 export const appearanceKey = (setlistId, songId) => `${setlistId}:${songId}`;
 
+/** Cifra Club, Elevation Charts, or Ultimate Guitar chords tab. */
+export function isAllowedChartUrl(url) {
+  return (
+    /^https:\/\/www\.cifraclub\.com\/[a-z0-9-]+\/[a-z0-9-]+\/$/.test(url) ||
+    /^https:\/\/www\.elevationworship\.com\/music\/[a-z0-9-]+$/.test(url) ||
+    /^https:\/\/(?:es\.|tabs\.)ultimate-guitar\.com\/tab\/[a-z0-9-]+\/[a-z0-9-]+-\d+$/.test(url)
+  );
+}
+
 export function validateSetlists(items) {
   const errors = [];
   for (const setlist of items) {
@@ -2545,8 +3453,8 @@ export function validateSetlists(items) {
       if (s.youtubeVideoId && !/^[A-Za-z0-9_-]{11}$/.test(s.youtubeVideoId)) {
         errors.push(`${setlist.id}:${s.id}: invalid youtubeVideoId`);
       }
-      if (s.chartUrl && !/^https:\/\/www\.cifraclub\.com\/[a-z0-9-]+\/[a-z0-9-]+\/$/.test(s.chartUrl)) {
-        errors.push(`${setlist.id}:${s.id}: chartUrl must be a Cifra Club song page`);
+      if (s.chartUrl && !isAllowedChartUrl(s.chartUrl)) {
+        errors.push(`${setlist.id}:${s.id}: chartUrl must be a Cifra Club, Elevation Charts, or Ultimate Guitar song page`);
       }
     }
   }
@@ -2699,13 +3607,20 @@ export function sectionsToDegrees(sections, keyRoot) {
 
 /** Reemplaza los compases de cada canción por grados. Las listas comparten esas secciones. */
 export function storeChartsAsDegrees(list) {
-  for (const song of list) {
-    const key = song.chartKey || song.assignedKey;
-    if (!key || !song.sections?.length) continue;
-    const converted = sectionsToDegrees(song.sections, key);
-    song.sections.forEach((section, index) => {
+  const seen = new WeakSet();
+  const convert = (sections, key) => {
+    if (!key || !sections?.length || seen.has(sections)) return;
+    seen.add(sections);
+    const converted = sectionsToDegrees(sections, key);
+    sections.forEach((section, index) => {
       section.measures = converted[index].measures;
     });
+  };
+  for (const song of list) {
+    convert(song.sections, song.chartKey || song.assignedKey);
+    for (const version of song.chartVersions ?? []) {
+      convert(version.sections, version.chartKey || song.chartKey || song.assignedKey);
+    }
   }
 }
 
@@ -3851,6 +4766,60 @@ syncStoredLineups({
     "quien-dices-que-soy", "fuego-de-dios", "para-siempre-cristo"
   ]
 }, "worship-setlist:group-a-nov-6-lineup:v1");
+syncStoredLineups({
+  "2026-11-15": [
+    "lo-que-veo", "lavado", "nadie", "clamo-a-dios",
+    "como-no-voy-a-creer", "ver-la-victoria", "mi-esperanza-esta-en-jesus"
+  ]
+}, "worship-setlist:group-a-nov-15-lineup:v1");
+syncStoredLineups({
+  "2026-11-20": [
+    "jesus-es", "todo-es-posible", "creere", "el-nombre-de-jesus",
+    "clamo-a-cristo", "no-hay-otro-nombre", "digno-worthy"
+  ]
+}, "worship-setlist:group-a-nov-20-lineup:v1");
+syncStoredLineups({
+  "2026-11-29": [
+    "en-tu-mover", "theres-nothing-that-our-god-cant-do", "jehova", "clamo-a-dios",
+    "tu-proveeras", "quien-mas", "autoridad"
+  ]
+}, "worship-setlist:group-a-nov-29-lineup:v1");
+syncStoredLineups({
+  "2026-11-07": [
+    "todo-es-posible", "por-siempre-te-alabare", "dios-esta-aqui", "al-que-esta-sentado",
+    "rey-de-mi-corazon", "clamo-a-cristo", "mi-corazon-es-tuyo"
+  ]
+}, "worship-setlist:group-b-nov-7-lineup:v1");
+syncStoredLineups({
+  "2026-11-08": [
+    "eres-libre", "en-ti-estoy-firme", "en-tu-mover", "dios-de-avivamiento",
+    "te-lo-entrego-todo", "digno-worthy", "pertenezco-a-cristo"
+  ]
+}, "worship-setlist:group-c-nov-8-lineup:v1");
+syncStoredLineups({
+  "2026-11-13": [
+    "a-ti-adoramos", "manos-hacia-el-cielo", "una-y-otra-vez", "encuentreme-otra-vez",
+    "mismo-dios", "aleluya", "no-volvere-atras"
+  ]
+}, "worship-setlist:group-b-nov-13-lineup:v1");
+syncStoredLineups({
+  "2026-11-14": [
+    "mi-testimonio", "gracias-dios", "en-tu-mover", "para-siempre-cristo",
+    "deseo-eterno", "give-me-jesus", "primer-amor"
+  ]
+}, "worship-setlist:group-c-nov-14-lineup:v1");
+syncStoredLineups({
+  "2026-11-22": [
+    "tumbas-a-jardines", "toda-lengua-y-toda-nacion", "santo-upperroom",
+    "mover-tu-corazon", "deseo-eterno", "siento-tu-amor"
+  ]
+}, "worship-setlist:group-b-nov-22-lineup:v1");
+syncStoredLineups({
+  "2026-11-27": [
+    "nada-es-imposible", "mi-testimonio", "nadie", "give-me-jesus",
+    "agradecido-estoy", "pertenezco-a-cristo", "mover-tu-corazon"
+  ]
+}, "worship-setlist:group-b-nov-27-lineup:v1");
 
 const LYRICS_STORAGE_KEY = "worship-setlist:lyrics:v1";
 const CHROMATIC = ["C", "C#", "D", "D#", "E", "F", "F#", "G", "G#", "A", "A#", "B"];
@@ -3860,6 +4829,7 @@ const el = {
   stageView: document.getElementById("stageView"),
   status: document.getElementById("statusMessage"),
   meetingSelect: document.getElementById("meetingSelect"),
+  spotifyPlaylistLink: document.getElementById("spotifyPlaylistLink"),
   datePicker: document.getElementById("datePicker"),
   datePickerLegend: document.getElementById("datePickerLegend"),
   dateMonth: document.getElementById("dateMonth"),
@@ -3911,6 +4881,20 @@ let metronome = null;
 /** Capo vigente en el escenario (manual o sugerido) y tono real que suena;
  *  la partitura muestra las formas para ese capo. */
 let stageCapo = 0;
+/** Columna "Relativa" del rail de escala: colapsada por defecto. */
+let scaleRelativeOpen = false;
+/** Versión de cifra activa por canción (id de chartVersions). */
+const chartVersionBySongId = Object.create(null);
+
+/** Cifra activa: una de chartVersions, o la sección/chartKey por defecto. */
+function activeChartVersion(song) {
+  const versions = song.chartVersions;
+  if (!Array.isArray(versions) || versions.length === 0) {
+    return { id: "default", label: null, chartKey: song.chartKey, sections: song.sections };
+  }
+  const wanted = chartVersionBySongId[song.id];
+  return versions.find((version) => version.id === wanted) ?? versions[0];
+}
 /** Compases por línea vigentes en el escenario (override de sesión o dato de la canción). */
 let stageBarsPerLine = 4;
 let stageKeyRoot = "C";
@@ -4235,8 +5219,8 @@ function chartSemis(song) {
   if (!song.chartKey || song.chartKey === song.assignedKey) return 0;
   return semitoneDistance(song.chartKey, song.assignedKey);
 }
-function chordSpelling(song, sessionSemis) {
-  if (sessionSemis === 0 && FLAT_KEYS.has(song.assignedKey)) return "flat";
+/** Preferencia ♯/♭ del selector: la escala y la cifra deben usar la misma escritura. */
+function chordSpelling(_song, _sessionSemis) {
   return state.accidentalMode;
 }
 function currentKey(song) {
@@ -4246,14 +5230,13 @@ function currentKey(song) {
 function keyName(assignedKey, semis) {
   const idx = keyToPitchClass(assignedKey);
   if (idx === null) return assignedKey;
-  const table = state.accidentalMode === "flat"
-    ? ["C", "Db", "D", "Eb", "E", "F", "Gb", "G", "Ab", "A", "Bb", "B"]
-    : CHROMATIC;
+  const table = state.accidentalMode === "flat" ? FLAT_NOTES : SHARP_NOTES;
   return table[((idx + semis) % 12 + 12) % 12];
 }
 
+/** Siempre respeta bemoles/sostenidos, también en el tono asignado (Bb ↔ A#). */
 function playedLabel(assignedKey, semis) {
-  return semis ? keyName(assignedKey, semis) : assignedKey;
+  return keyName(assignedKey, semis);
 }
 
 /* ---- Render: calendario de fechas (Home + una por reunión) ---- */
@@ -4297,6 +5280,16 @@ function renderMeetingSelect() {
   const selected = tabs.findIndex((tab) => tab.home ? state.home : !state.home && tab.index === state.activeSetlistIndex);
   el.meetingSelect.textContent = tabs[selected]?.label ?? "Home";
   el.meetingSelect.setAttribute("aria-expanded", datePickerOpen ? "true" : "false");
+  const playlistUrl = !state.home ? activeSetlist()?.spotifyPlaylistUrl : null;
+  if (playlistUrl) {
+    el.spotifyPlaylistLink.hidden = false;
+    el.spotifyPlaylistLink.href = playlistUrl;
+    el.spotifyPlaylistLink.textContent = "Spotify";
+    el.spotifyPlaylistLink.setAttribute("aria-label", `Abrir playlist de Spotify de ${activeSetlist().shortLabel}`);
+  } else {
+    el.spotifyPlaylistLink.hidden = true;
+    el.spotifyPlaylistLink.removeAttribute("href");
+  }
   if (datePickerOpen) renderDatePicker();
 }
 
@@ -4641,7 +5634,7 @@ function renderHomeCards() {
     lyricBtn.addEventListener("click", () => openLyricsDialog(lyricKey, lyricBtn));
     actions.appendChild(lyricBtn);
 
-    actions.appendChild(externalLink("Cifra Club", item.chartUrl));
+    actions.appendChild(chartExternalLink(item.chartUrl));
     actions.appendChild(externalLink("Letra completa", item.lyricsUrl));
     actions.appendChild(externalLink("YouTube", item.youtubeUrl));
     li.appendChild(actions);
@@ -4785,6 +5778,15 @@ function renderSetlist() {
   if (homeControls) homeControls.wrap.hidden = true;
   el.cards.innerHTML = "";
   const sl = activeSetlist();
+  if (sl.spotifyPlaylistUrl) {
+    const li = document.createElement("li");
+    li.className = "setlist-spotify";
+    const actions = document.createElement("div");
+    actions.className = "actions";
+    actions.appendChild(externalLink("Abrir playlist en Spotify", sl.spotifyPlaylistUrl));
+    li.appendChild(actions);
+    el.cards.appendChild(li);
+  }
   sl.songs.forEach((song, index) => {
     const li = document.createElement("li");
     li.className = "card" + (index === state.selectedSongIndex ? " selected" : "");
@@ -4843,13 +5845,23 @@ function renderSetlist() {
     lyricBtn.addEventListener("click", () => openLyricsDialog(keyFor(song), lyricBtn));
     actions.appendChild(lyricBtn);
 
-    actions.appendChild(externalLink("Cifra Club", song.chartUrl));
+    actions.appendChild(chartExternalLink(song.chartUrl));
     actions.appendChild(externalLink("Letra completa", song.lyricsUrl));
     actions.appendChild(externalLink("YouTube", song.youtubeUrl));
 
     li.appendChild(actions);
     el.cards.appendChild(li);
   });
+}
+
+function chartLinkLabel(url) {
+  if (url && url.includes("elevationworship.com")) return "Elevation Charts";
+  if (url && url.includes("ultimate-guitar.com")) return "Ultimate Guitar";
+  return "Cifra Club";
+}
+
+function chartExternalLink(url) {
+  return externalLink(chartLinkLabel(url), url);
 }
 
 function externalLink(label, url) {
@@ -4915,10 +5927,16 @@ function backToSetlist() {
 
 function renderStage() {
   const song = selectedSong();
+  const chart = activeChartVersion(song);
+  const stageSong = {
+    ...song,
+    chartKey: chart.chartKey ?? song.chartKey,
+    sections: chart.sections ?? song.sections
+  };
   const inLibrary = Boolean(librarySongId);
   const sl = inLibrary ? { id: "general", songs: [song] } : activeSetlist();
   const semis = transposeFor(song);
-  const chordSemis = semis + chartSemis(song);
+  const chordSemis = semis + chartSemis(stageSong);
   el.stageView.innerHTML = "";
 
   const toolbar = document.createElement("div");
@@ -4962,7 +5980,25 @@ function renderStage() {
     renderStage();
     announce(`Acordes ${SIMPLIFY_LABELS[simplifySelect.value].toLowerCase()}`);
   });
-  toolbar.append(back, pos, layoutBtn, labelMode, simplifySelect, fs);
+  const toolbarItems = [back, pos, layoutBtn, labelMode, simplifySelect];
+  if ((song.chartVersions?.length ?? 0) > 1) {
+    const versions = song.chartVersions;
+    const index = Math.max(0, versions.findIndex((version) => version.id === chart.id));
+    const next = versions[(index + 1) % versions.length];
+    const versionBtn = button(
+      `Versión: ${chart.label ?? chart.id}`,
+      () => {
+        chartVersionBySongId[song.id] = next.id;
+        renderStage();
+        announce(`Versión ${next.label ?? next.id}`);
+      },
+      `Cambiar a versión ${next.label ?? next.id}`
+    );
+    versionBtn.setAttribute("aria-label", `Versión de cifra ${chart.label ?? chart.id}. Pulsar para cambiar`);
+    toolbarItems.push(versionBtn);
+  }
+  toolbarItems.push(fs);
+  toolbar.append(...toolbarItems);
   el.stageView.appendChild(toolbar);
 
   const layout = document.createElement("div");
@@ -4983,7 +6019,7 @@ function renderStage() {
   const links = document.createElement("div");
   links.className = "actions";
   links.style.margin = "8px 0";
-  links.appendChild(externalLink("Cifra Club", song.chartUrl));
+  links.appendChild(chartExternalLink(song.chartUrl));
   links.appendChild(externalLink("YouTube", song.youtubeUrl));
   main.appendChild(links);
 
@@ -5010,11 +6046,10 @@ function renderStage() {
   // digitan; el grado (subíndice) es siempre el del tono real, invariante al capo.
   // Acordes transpuestos y, si se pidió, simplificados (menos acordes de paso).
   stageKeyRoot = currentKey(song);
-  const degreeMode = semis === 0 && FLAT_KEYS.has(stageKeyRoot) ? "flat"
-    : semis === 0 && state.accidentalMode === "sharp" ? undefined
-    : state.accidentalMode;
-  const played = song.sections.length
-    ? degreesToSections(applyMeasureEdits(song.sections, editsAsDegrees(song)), stageKeyRoot, degreeMode)
+  // El selector ♯/♭ manda siempre (Bb en sostenidos → A#, D#, …).
+  const degreeMode = state.accidentalMode;
+  const played = stageSong.sections.length
+    ? degreesToSections(applyMeasureEdits(stageSong.sections, editsAsDegrees(song)), stageKeyRoot, degreeMode)
     : [];
   const transposed = simplifySections(played, state.simplify ?? "none");
   const soundingChords = [...new Set(transposed.flatMap((s) => s.measures.flat()))];
@@ -5088,8 +6123,8 @@ function renderStage() {
   keyline.appendChild(lineSelect);
   main.appendChild(keyline);
 
-  // Sections
-  if (song.sections.length === 0) {
+  // Sections (cifra de la versión activa)
+  if (stageSong.sections.length === 0) {
     const p = document.createElement("p");
     p.className = "pending";
     p.textContent = "Partitura no disponible.";
@@ -5161,10 +6196,13 @@ function renderStage() {
  */
 function renderScaleRail(song, semis) {
   const sounding = currentKey(song);
-  const key = shapeForCapo(sounding, stageCapo, transposeChord);
+  const shapeRoot = shapeForCapo(sounding, stageCapo, transposeChord);
+  // Sin capo: el selector ♯/♭ manda. Con capo, las formas abiertas se leen en sostenidos.
   const spelling = stageCapo ? "sharp" : chordSpelling(song, semis);
+  const keyPc = keyToPitchClass(shapeRoot);
+  const key = keyPc === null ? shapeRoot : (spelling === "flat" ? FLAT_NOTES : SHARP_NOTES)[keyPc];
   const aside = document.createElement("aside");
-  aside.className = "scale-rail";
+  aside.className = "scale-rail" + (scaleRelativeOpen ? "" : " rel-collapsed");
   aside.setAttribute("aria-label", "Grados de la escala");
   const heading = document.createElement("h3");
   heading.textContent = key;
@@ -5173,12 +6211,26 @@ function renderScaleRail(song, semis) {
     played.className = "hint";
     played.textContent = `Capo ${stageCapo} · suena en ${sounding}`;
   }
+  const toggle = document.createElement("button");
+  toggle.type = "button";
+  toggle.className = "scale-rel-toggle";
+  toggle.textContent = scaleRelativeOpen ? "Ocultar relativas" : "Mostrar relativas";
+  toggle.setAttribute("aria-expanded", String(scaleRelativeOpen));
+  toggle.setAttribute(
+    "aria-label",
+    scaleRelativeOpen ? "Ocultar columna de notas relativas" : "Mostrar columna de notas relativas"
+  );
+  toggle.addEventListener("click", () => {
+    scaleRelativeOpen = !scaleRelativeOpen;
+    renderStage();
+  });
   const table = document.createElement("table");
   const caption = document.createElement("caption");
   caption.className = "hint";
-  caption.textContent = "Grado, acorde y relativa";
+  caption.textContent = scaleRelativeOpen ? "Grado, acorde y relativa" : "Grado y acorde";
   const head = document.createElement("thead");
-  head.innerHTML = `<tr><th scope="col">Grado</th><th scope="col">Acorde</th><th scope="col">Relativa</th></tr>`;
+  head.innerHTML =
+    `<tr><th scope="col">Grado</th><th scope="col">Acorde</th><th class="rel-h" scope="col">Relativa</th></tr>`;
   const body = document.createElement("tbody");
   for (const row of scaleDegrees(key, spelling)) {
     const tr = document.createElement("tr");
@@ -5195,7 +6247,7 @@ function renderScaleRail(song, semis) {
     body.appendChild(tr);
   }
   table.append(caption, head, body);
-  aside.append(heading, ...(played ? [played] : []), table);
+  aside.append(heading, ...(played ? [played] : []), toggle, table);
   return aside;
 }
 
@@ -5909,12 +6961,37 @@ function openMeasureEditor(bar, { song, occurrences, measureIndex, original }) {
     rememberStageScroll(() => renderStage());
     announce(persisted ? "Compás guardado" : "Compás guardado sólo para esta sesión");
   };
+  const clearChords = () => {
+    if (!confirm("¿Borrar todos los acordes de este compás?")) return;
+    input.value = "N.C.";
+    err.hidden = true;
+    save();
+  };
+  const clearBtn = document.createElement("button");
+  clearBtn.type = "button";
+  clearBtn.className = "icon-btn danger";
+  clearBtn.setAttribute("aria-label", "Borrar acordes del compás");
+  clearBtn.title = "Borrar acordes";
+  clearBtn.innerHTML =
+    '<svg viewBox="0 0 24 24" aria-hidden="true">' +
+    '<polyline points="3 6 5 6 21 6"></polyline>' +
+    '<path d="M19 6v14a2 2 0 0 1-2 2H7a2 2 0 0 1-2-2V6"></path>' +
+    '<path d="M8 6V4a2 2 0 0 1 2-2h4a2 2 0 0 1 2 2v2"></path>' +
+    '<line x1="10" y1="11" x2="10" y2="17"></line>' +
+    '<line x1="14" y1="11" x2="14" y2="17"></line>' +
+    "</svg>";
+  clearBtn.addEventListener("click", (e) => {
+    e.preventDefault();
+    e.stopPropagation();
+    clearChords();
+  });
   actions.append(
     button("Guardar", save),
-    button("Cancelar", cancel)
+    button("Cancelar", cancel),
+    clearBtn
   );
   const paletteKey = stageKeyRoot;
-  const paletteMode = FLAT_KEYS.has(paletteKey) ? "flat" : undefined;
+  const paletteMode = state.accidentalMode;
   const palette = document.createElement("div");
   palette.className = "measure-edit-palette";
   palette.setAttribute("aria-label", "Podés agregar grados");

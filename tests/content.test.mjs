@@ -4,7 +4,7 @@ import { extractInlineModule, indexHtmlUrl } from "./helpers/extract-inline-modu
 
 const { setlists, songs, lineups, appearanceKey, validateSetlists, allAppearanceKeys } =
   await extractInlineModule(indexHtmlUrl, "content-module");
-const { transposeSections, semitoneDistance, degreesToSections, transposeChord } =
+const { transposeSections, semitoneDistance, degreesToSections, sectionsToDegrees, transposeChord } =
   await extractInlineModule(indexHtmlUrl, "transposer-module");
 const { suggestCapo } = await extractInlineModule(indexHtmlUrl, "voicings-module");
 
@@ -38,7 +38,7 @@ const expected = [
     ["Autoridad", "B"]
   ]],
   ["2026-10-04", [
-    ["El Vive", "E"], ["Toda lengua y toda nación", "A"], ["Glorioso Día (Remix)", "G"],
+    ["Vive", "E"], ["Toda lengua y toda nación", "A"], ["Glorioso Día (Remix)", "G"],
     ["Grande eres Dios", "D"], ["Milagroso", "D"], ["Digno eres de gloria", "D"],
     ["Es nuestro Dios", "E"]
   ]],
@@ -98,6 +98,55 @@ const expected = [
     ["Sufrido Hijo de Dios", "F"], ["Gracias por la cruz (Digno es el Señor)", "A"],
     ["There's Nothing That Our God Can't Do", "G"]
   ]],
+  ["2026-11-06", [
+    ["Alabar", "B"], ["Adiós al ayer", "F"], ["Clamo a Cristo", "Bb"],
+    ["Confía en Dios (Trust In God)", "Bb"], ["Quién dices que soy", "F"],
+    ["Fuego de Dios", "C"], ["Para siempre Cristo", "E"]
+  ]],
+  ["2026-11-07", [
+    ["Todo es posible", "D"], ["Por siempre te alabaré", "D"], ["Dios está aquí", "D"],
+    ["Al que está sentado", "A"], ["Rey de mi corazón", "A"], ["Clamo a Cristo", "D"],
+    ["Mi corazón es tuyo", "Bb"]
+  ]],
+  ["2026-11-08", [
+    ["Eres libre", "G"], ["En ti estoy firme", "C"], ["En tu mover", "C"],
+    ["Dios de avivamiento - Con todo", "F"], ["Te lo entrego todo", "C"],
+    ["Digno (Worthy)", "C"], ["Pertenezco a Cristo", "E"]
+  ]],
+  ["2026-11-13", [
+    ["A ti adoramos", "D"], ["Manos hacia el cielo", "C"], ["Una y otra vez", "F"],
+    ["Encuéntrame otra vez", "F"], ["Mismo Dios", "F"], ["Aleluya", "F"],
+    ["No volveré atrás", "C"]
+  ]],
+  ["2026-11-14", [
+    ["Mi testimonio", "A"], ["Gracias Dios", "E"], ["En tu mover", "E"],
+    ["Para siempre Cristo", "E"], ["Deseo eterno", "E"],
+    ["Quiero a Cristo (Give Me Jesus)", "E"], ["Primer amor", "A"]
+  ]],
+  ["2026-11-15", [
+    ["Lo que veo", "E"], ["Lavado", "Bb"], ["Nadie", "G"],
+    ["Clamo a Dios", "E"], ["Cómo no voy a creer", "E"],
+    ["Ver La Victoria", "A"], ["Mi esperanza está en Jesús", "G"]
+  ]],
+  ["2026-11-20", [
+    ["Jesús es", "F"], ["Todo es posible", "A"], ["Creeré", "D"],
+    ["El Nombre de Jesús", "D"], ["Clamo a Cristo", "G"],
+    ["No Hay Otro Nombre", "G"], ["Digno (Worthy)", "C"]
+  ]],
+  ["2026-11-22", [
+    ["Tumbas a jardines", "A"], ["Toda lengua y nación", "D"], ["Santo (UPPERROOM)", "D"],
+    ["Mover tu corazón", "A"], ["Deseo eterno", "A"], ["Siento tu amor", "A"]
+  ]],
+  ["2026-11-27", [
+    ["Nada es imposible", "G"], ["Mi testimonio", "D"], ["No one", "E"],
+    ["Quiero a Cristo (Give Me Jesus)", "E"], ["Agradecido estoy", "E"],
+    ["Pertenezco a Cristo", "E"], ["Mover tu corazón", "Bb"]
+  ]],
+  ["2026-11-29", [
+    ["En tu mover", "C"], ["No hay nada que Él no pueda", "Ab"], ["Jehová", "E"],
+    ["Clamo a Dios", "E"], ["Tú proveerás", "F"], ["Quién Más", "G"],
+    ["Autoridad", "B"]
+  ]],
   ["ensayo-general", [
     ["Mover tu corazón", "Eb"]
   ]]
@@ -133,14 +182,103 @@ test("each lineup is a date, a group and the sheet order", () => {
     ["confia-en-dios", "B"],
     ["ver-la-victoria", "A"]
   ]);
+  assert.deepEqual(lineups.find((lineup) => lineup.id === "2026-11-06:A").slots.map((slot) => [slot.title ?? slot.songId, slot.key]), [
+    ["Alabar", "B"],
+    ["adios-al-ayer", "F"],
+    ["clamo-a-cristo", "Bb"],
+    ["confia-en-dios", "Bb"],
+    ["quien-dices-que-soy", "F"],
+    ["fuego-de-dios", "C"],
+    ["para-siempre-cristo", "E"]
+  ]);
+  assert.deepEqual(lineups.find((lineup) => lineup.id === "2026-11-15:A").slots.map((slot) => [slot.songId, slot.key]), [
+    ["lo-que-veo", "E"],
+    ["lavado", "Bb"],
+    ["nadie", "G"],
+    ["clamo-a-dios", "E"],
+    ["como-no-voy-a-creer", "E"],
+    ["ver-la-victoria", "A"],
+    ["mi-esperanza-esta-en-jesus", "G"]
+  ]);
+  assert.deepEqual(lineups.find((lineup) => lineup.id === "2026-11-20:A").slots.map((slot) => [slot.songId, slot.key]), [
+    ["jesus-es", "F"],
+    ["todo-es-posible", "A"],
+    ["creere", "D"],
+    ["el-nombre-de-jesus", "D"],
+    ["clamo-a-cristo", "G"],
+    ["no-hay-otro-nombre", "G"],
+    ["digno-worthy", "C"]
+  ]);
+  assert.deepEqual(lineups.find((lineup) => lineup.id === "2026-11-29:A").slots.map((slot) => [slot.title ?? slot.songId, slot.key]), [
+    ["en-tu-mover", "C"],
+    ["No hay nada que Él no pueda", "Ab"],
+    ["jehova", "E"],
+    ["clamo-a-dios", "E"],
+    ["tu-proveeras", "F"],
+    ["quien-mas", "G"],
+    ["autoridad", "B"]
+  ]);
+  assert.deepEqual(lineups.find((lineup) => lineup.id === "2026-11-07:B").slots.map((slot) => [slot.songId, slot.key]), [
+    ["todo-es-posible", "D"],
+    ["por-siempre-te-alabare", "D"],
+    ["dios-esta-aqui", "D"],
+    ["al-que-esta-sentado", "A"],
+    ["rey-de-mi-corazon", "A"],
+    ["clamo-a-cristo", "D"],
+    ["mi-corazon-es-tuyo", "Bb"]
+  ]);
+  assert.deepEqual(lineups.find((lineup) => lineup.id === "2026-11-08:C").slots.map((slot) => [slot.title ?? slot.songId, slot.key]), [
+    ["eres-libre", "G"],
+    ["en-ti-estoy-firme", "C"],
+    ["en-tu-mover", "C"],
+    ["Dios de avivamiento - Con todo", "F"],
+    ["te-lo-entrego-todo", "C"],
+    ["digno-worthy", "C"],
+    ["pertenezco-a-cristo", "E"]
+  ]);
+  assert.deepEqual(lineups.find((lineup) => lineup.id === "2026-11-13:B").slots.map((slot) => [slot.songId, slot.key]), [
+    ["a-ti-adoramos", "D"],
+    ["manos-hacia-el-cielo", "C"],
+    ["una-y-otra-vez", "F"],
+    ["encuentreme-otra-vez", "F"],
+    ["mismo-dios", "F"],
+    ["aleluya", "F"],
+    ["no-volvere-atras", "C"]
+  ]);
+  assert.deepEqual(lineups.find((lineup) => lineup.id === "2026-11-14:C").slots.map((slot) => [slot.songId, slot.key]), [
+    ["mi-testimonio", "A"],
+    ["gracias-dios", "E"],
+    ["en-tu-mover", "E"],
+    ["para-siempre-cristo", "E"],
+    ["deseo-eterno", "E"],
+    ["give-me-jesus", "E"],
+    ["primer-amor", "A"]
+  ]);
+  assert.deepEqual(lineups.find((lineup) => lineup.id === "2026-11-22:B").slots.map((slot) => [slot.title ?? slot.songId, slot.key]), [
+    ["tumbas-a-jardines", "A"],
+    ["Toda lengua y nación", "D"],
+    ["santo-upperroom", "D"],
+    ["mover-tu-corazon", "A"],
+    ["deseo-eterno", "A"],
+    ["siento-tu-amor", "A"]
+  ]);
+  assert.deepEqual(lineups.find((lineup) => lineup.id === "2026-11-27:B").slots.map((slot) => [slot.title ?? slot.songId, slot.key]), [
+    ["nada-es-imposible", "G"],
+    ["mi-testimonio", "D"],
+    ["No one", "E"],
+    ["give-me-jesus", "E"],
+    ["agradecido-estoy", "E"],
+    ["pertenezco-a-cristo", "E"],
+    ["mover-tu-corazon", "Bb"]
+  ]);
   assert.equal(lineups.find((lineup) => lineup.setlistId === "2026-10-02").group, "B");
   assert.equal(lineups.find((lineup) => lineup.setlistId === "2026-10-04").group, "C");
   assert.equal(lineups.some((lineup) => lineup.setlistId === "2026-10-23"), false);
 });
 
 test("setlists in order and key (septiembre, octubre y Ensayo general)", () => {
-  assert.equal(setlists.length, 20);
-  assert.equal(setlists.flatMap((item) => item.songs).length, 128);
+  assert.equal(setlists.length, 30);
+  assert.equal(setlists.flatMap((item) => item.songs).length, 197);
   assert.deepEqual(
     setlists.map((item) => [item.id, item.songs.map((s) => [s.title, s.assignedKey])]),
     expected
@@ -153,12 +291,29 @@ test("short labels are exact", () => {
     "27/09/2026",
     "02/10/2026", "03/10/2026", "04/10/2026", "09/10/2026", "10/10/2026", "11/10/2026",
     "16/10/2026", "17/10/2026", "18/10/2026", "23/10/2026", "24/10/2026", "25/10/2026",
-    "30/10/2026", "31/10/2026", "01/11/2026", "Ensayo"
+    "30/10/2026", "31/10/2026", "01/11/2026", "06/11/2026", "07/11/2026",
+    "08/11/2026", "13/11/2026", "14/11/2026", "15/11/2026", "20/11/2026",
+    "22/11/2026", "27/11/2026", "29/11/2026", "Ensayo"
   ]);
 });
 
 test("validateSetlists reports no errors", () => {
   assert.deepEqual(validateSetlists(setlists), []);
+});
+
+test("dated setlists with songs link to their Spotify playlist", () => {
+  const withSongs = setlists.filter((sl) => sl.date && sl.songs.length);
+  assert.equal(withSongs.length, 28);
+  for (const sl of withSongs) {
+    assert.match(sl.spotifyPlaylistId, /^[A-Za-z0-9]{22}$/, sl.id);
+    assert.equal(
+      sl.spotifyPlaylistUrl,
+      `https://open.spotify.com/playlist/${sl.spotifyPlaylistId}`,
+      sl.id
+    );
+  }
+  assert.equal(setlists.find((sl) => sl.id === "2026-09-04").spotifyPlaylistId, "0lzrFJufEJcD4icru4P8pP");
+  assert.equal(setlists.find((sl) => sl.id === "ensayo-general").spotifyPlaylistUrl, undefined);
 });
 
 test("song ids are unique within each setlist", () => {
@@ -538,12 +693,14 @@ test("section cues (arrangement notes), when present, are short non-empty string
   }
 });
 
-test("chartUrl, when present, is a Cifra Club song page and unique per song", () => {
+test("chartUrl, when present, is a Cifra Club, Elevation, or Ultimate Guitar page and unique per song", () => {
   const seen = new Map();
+  const allowed =
+    /^(?:https:\/\/www\.cifraclub\.com\/[a-z0-9-]+\/[a-z0-9-]+\/|https:\/\/www\.elevationworship\.com\/music\/[a-z0-9-]+|https:\/\/(?:es\.|tabs\.)ultimate-guitar\.com\/tab\/[a-z0-9-]+\/[a-z0-9-]+-\d+)$/;
   for (const sl of setlists) {
     for (const s of sl.songs) {
       if (s.chartUrl === null) continue;
-      assert.match(s.chartUrl, /^https:\/\/www\.cifraclub\.com\/[a-z0-9-]+\/[a-z0-9-]+\/$/, `${s.id}: bad chartUrl`);
+      assert.match(s.chartUrl, allowed, `${s.id}: bad chartUrl`);
       const owner = seen.get(s.chartUrl);
       assert.ok(owner === undefined || owner === s.id, `${s.id}: duplicate chartUrl`);
       seen.set(s.chartUrl, s.id);
@@ -587,6 +744,48 @@ test("Salón del trono is Kari Jobe's Throne Room in Ab and plays in F on 1 de n
   assert.equal(nov.chartKey, "Ab");
   assert.equal(semitoneDistance(nov.chartKey, nov.assignedKey), -3);
   assert.deepEqual(transposeSections(song.sections, -3, "flat")[0].measures, [["Bbmaj7"], ["C(add4)"], ["Dm7"], ["C(add4)"]]);
+});
+
+test("Quién dices que soy is the Worship Together chart in G and plays in F on 6 de noviembre", () => {
+  const song = songs.find((s) => s.id === "quien-dices-que-soy");
+  assert.equal(song.artist, "Hillsong Worship");
+  assert.equal(song.chartKey, "G");
+  assert.equal(song.sourceKey, "G");
+  assert.equal(song.tempoBpm, 58);
+  assert.equal(song.chartUrl, null);
+  assert.equal(song.lyricsUrl, "https://www.worshiptogether.com/es/canciones/quien-dices-que-soy-hillsong-worship/");
+  assert.equal(song.youtubeUrl, "https://www.youtube.com/watch?v=ZYFzPkANmXk");
+  assert.equal(song.youtubeVideoId, "ZYFzPkANmXk");
+  assert.equal(song.lyrics, null);
+  assert.equal(song.sourceStatus, "confirmed");
+  assert.deepEqual(song.sections[0].measures, [["G"], ["G"], ["G"], ["G"]]);
+  assert.deepEqual(song.sections[1].measures, [["G"], ["Em", "D", "G"], ["G"], ["Em", "D", "C"], ["Em", "D", "C"]]);
+  assert.deepEqual(song.sections.find((s) => s.label === "Puente 1").measures, [["Em"], ["D/F#"], ["G", "C"], ["Em"], ["D/F#"], ["G", "C"]]);
+  assert.equal(song.sections.find((s) => s.label === "Puente 1").repeats, 2);
+  assert.deepEqual(song.sections.find((s) => s.label === "Instrumental").measures, [["Em"], ["Em"], ["D/F#"], ["D/F#"], ["G"], ["G"], ["C"], ["C"]]);
+  const nov = setlists.find((sl) => sl.id === "2026-11-06").songs.find((s) => s.id === "quien-dices-que-soy");
+  assert.equal(nov.assignedKey, "F");
+  assert.equal(nov.chartKey, "G");
+  assert.equal(semitoneDistance(nov.chartKey, nov.assignedKey), -2);
+});
+
+test("Fuego de Dios is the Cifra Club chart in F# and plays in C on 6 de noviembre", () => {
+  const song = songs.find((s) => s.id === "fuego-de-dios");
+  assert.equal(song.artist, "Hillsong UNITED");
+  assert.equal(song.chartKey, "F#");
+  assert.equal(song.sourceKey, "F#");
+  assert.equal(song.chartUrl, "https://www.cifraclub.com/hillsong-united/fuego-de-dios/");
+  assert.equal(song.lyrics, null);
+  assert.equal(song.sourceStatus, "confirmed");
+  assert.deepEqual(song.sections[0].measures, [["F#m", "B"]]);
+  assert.deepEqual(song.sections.find((s) => s.label === "Refrão").measures, [["F#", "B"], ["F#", "B"], ["F#", "B"], ["F#", "B"]]);
+  assert.deepEqual(song.sections.find((s) => s.label === "Verso 1").measures, [["F#"], ["B"], ["C#"], ["F#"]]);
+  assert.deepEqual(song.sections.find((s) => s.label === "Ponte").measures, [["F#", "B/F#", "D#m/F#"], ["B/F#", "F#"]]);
+  assert.deepEqual(song.sections.at(-1).measures, [["F#", "B", "D#m"], ["B"]]);
+  const nov = setlists.find((sl) => sl.id === "2026-11-06").songs.find((s) => s.id === "fuego-de-dios");
+  assert.equal(nov.assignedKey, "C");
+  assert.equal(nov.chartKey, "F#");
+  assert.equal(semitoneDistance(nov.chartKey, nov.assignedKey), 6);
 });
 
 test("There's Nothing That Our God Can't Do is the Passion chart in G on 1 de noviembre", () => {
@@ -643,21 +842,25 @@ test("Amor es como fuego is charted and plays in Bb on 9 de octubre", () => {
   assert.equal(oct.find((s) => s.id === "amor-es-como-fuego").assignedKey, "Bb");
 });
 
-test("Encuéntrame otra vez stays charted in D and on no setlist", () => {
+test("Encuéntrame otra vez is the official Here Again chart in D", () => {
   const otra = songs.find((s) => s.id === "encuentreme-otra-vez");
   assert.equal(otra.title, "Encuéntrame otra vez");
   assert.equal(otra.chartKey, "D");
   assert.equal(otra.sourceKey, "D");
+  assert.equal(otra.tempoBpm, 68);
   assert.equal(otra.artist, "Elevation Worship");
-  assert.equal(otra.chartUrl, "https://www.cifraclub.com/elevation-worship/encuentrame-otra-vez/");
+  assert.equal(otra.chartUrl, "https://www.elevationworship.com/music/here-again");
   assert.equal(otra.youtubeUrl, "https://www.youtube.com/watch?v=J9UG-tbdLKw");
   assert.equal(otra.youtubeVideoId, "J9UG-tbdLKw");
   assert.equal(otra.lyrics, null);
   assert.equal(otra.sourceStatus, "confirmed");
-  assert.deepEqual(otra.dates, []);
-  assert.deepEqual(otra.sections.find((s) => s.label === "Chorus").measures, [["D", "A"], ["Bm", "G"], ["D", "A"], ["Bm", "G"]]);
-  assert.deepEqual(otra.sections.find((s) => s.label === "Bridge").measures, [["D", "A/C#"], ["Bm"], ["A", "G"], ["D", "A/C#"], ["Bm"], ["A", "G"]]);
-  assert.equal(setlists.some((sl) => sl.songs.some((s) => s.id === "encuentreme-otra-vez")), false);
+  assert.deepEqual(otra.dates, [{ id: "2026-11-13", key: "F" }]);
+  assert.deepEqual(otra.sections.find((s) => s.label === "Intro").measures, [["A"], ["Bm"], ["Gmaj7"], ["Gmaj7"]]);
+  assert.deepEqual(otra.sections.find((s) => s.label === "Coro").measures, [["D"], ["Asus"], ["Bm", "G"], ["D"], ["A"], ["Bm", "G"]]);
+  assert.deepEqual(otra.sections.find((s) => s.label === "Puente").measures, [["D"], ["A/C#"], ["Bm"], ["A", "G"]]);
+  const nov13 = setlists.find((sl) => sl.id === "2026-11-13").songs.find((s) => s.id === "encuentreme-otra-vez");
+  assert.equal(nov13.assignedKey, "F");
+  assert.equal(semitoneDistance(nov13.chartKey, nov13.assignedKey), 3);
 });
 
 test("Rey de Reyes is charted in D and on no setlist", () => {
@@ -684,7 +887,8 @@ test("Digno de Adorar (Worthy of It All) is the CCINT chart in D on 09/10", () =
   assert.equal(song.chartKey, "D");
   assert.equal(song.sourceKey, "D");
   assert.equal(song.chartUrl, "https://www.cifraclub.com/ccint-music/digno-de-adorar-worthy-of-it-all/");
-  assert.equal(song.youtubeUrl, null);
+  assert.equal(song.youtubeUrl, "https://www.youtube.com/watch?v=h7MFAoXitac");
+  assert.equal(song.youtubeVideoId, "h7MFAoXitac");
   assert.equal(song.capo, null);
   assert.equal(song.lyrics, null);
   assert.equal(song.sourceStatus, "confirmed");
@@ -725,7 +929,8 @@ test("Toda lengua y toda nación replaces Adiós al ayer on 09/10 and is charted
   assert.equal(song.chartKey, "G");
   assert.equal(song.sourceKey, "G");
   assert.equal(song.chartUrl, "https://www.cifraclub.com/marcos-brunet/toda-lengua-y-toda-nacion/");
-  assert.equal(song.youtubeUrl, null);
+  assert.equal(song.youtubeUrl, "https://www.youtube.com/watch?v=K6VVzQr5dw4");
+  assert.equal(song.youtubeVideoId, "K6VVzQr5dw4");
   assert.equal(song.capo, null);
   assert.equal(song.lyrics, null);
   assert.equal(song.sourceStatus, "confirmed");
@@ -733,7 +938,8 @@ test("Toda lengua y toda nación replaces Adiós al ayer on 09/10 and is charted
     { id: "2026-10-09", key: "D" },
     { id: "2026-10-04", key: "A" },
     { id: "2026-10-18", key: "D" },
-    { id: "2026-10-25", key: "D" }
+    { id: "2026-10-25", key: "D" },
+    { id: "2026-11-22", key: "D", title: "Toda lengua y nación" }
   ]);
   assert.deepEqual(song.sections.find((s) => s.label === "First Part").measures.slice(0, 2), [["C9"], ["Am7", "G"]]);
   assert.deepEqual(song.sections.find((s) => s.label === "Bridge").measures, [["Em7", "D/F#", "G"], ["G/B", "C9"]]);
@@ -750,28 +956,32 @@ test("Toda lengua y toda nación replaces Adiós al ayer on 09/10 and is charted
   const sept = setlists.find((sl) => sl.id === "2026-09-27").songs.find((s) => s.id === "adios-al-ayer");
   assert.equal(sept.title, "Adiós al ayer");
   assert.equal(sept.assignedKey, "Ab");
-  assert.deepEqual(sept.dates.map((d) => d.id), ["2026-09-27"]);
+  assert.deepEqual(sept.dates.map((d) => d.id), ["2026-09-27", "2026-11-06"]);
 });
 
-test("Praise is charted in C and plays as Alabar on 9 de octubre", () => {
-  assert.equal(songs.length, 96);
+test("Praise is the official Alaba chart in A and plays as Alabar on 9 de octubre", () => {
+  assert.equal(songs.length, 108);
   const praise = songs.find((s) => s.id === "praise");
   assert.equal(praise.title, "Praise");
-  assert.equal(praise.chartKey, "C");
-  assert.equal(praise.assignedKey, "C");
-  assert.equal(praise.chartUrl, "https://www.cifraclub.com/elevation-worship/praise-feat-brandon-lake-chris-brown-chandler-moore/");
-  assert.deepEqual(praise.dates, [{ id: "2026-10-09", key: "C", title: "Alabar" }]);
+  assert.equal(praise.chartKey, "A");
+  assert.equal(praise.sourceKey, "A");
+  assert.equal(praise.tempoBpm, 127);
+  assert.equal(praise.chartUrl, "https://www.elevationworship.com/music/alaba");
+  assert.deepEqual(praise.dates, [
+    { id: "2026-10-09", key: "C", title: "Alabar" },
+    { id: "2026-11-06", key: "B", title: "Alabar" }
+  ]);
   assert.equal(praise.lyrics, null);
   const oct = setlists.find((sl) => sl.id === "2026-10-09").songs[0];
   assert.equal(oct.id, "praise");
   assert.equal(oct.title, "Alabar");
   assert.equal(oct.assignedKey, "C");
-  assert.equal(oct.chartKey, "C");
-  assert.deepEqual(oct.sections.find((s) => s.label === "Chorus 1").measures, [["Am", "F", "C"], ["G"]]);
-  assert.deepEqual(oct.sections.find((s) => s.label === "Third Part").measures, [["C", "F2"], ["G", "C"], ["G/B", "F2"], ["C"]]);
-  assert.deepEqual(oct.sections.find((s) => s.label === "I won't be quiet").measures, [["Am"], ["F"], ["C", "G"]]);
-  assert.deepEqual(oct.sections.find((s) => s.label === "Bridge").measures, [["C"], ["Dm"], ["Am", "F"]]);
-  assert.deepEqual(oct.sections.at(-1).measures, [["Am", "F", "C"], ["G"]]);
+  assert.equal(oct.chartKey, "A");
+  assert.equal(semitoneDistance(oct.chartKey, oct.assignedKey), 3);
+  assert.deepEqual(oct.sections.find((s) => s.label === "Coro 1").measures.slice(0, 2), [["F#m", "D", "A"], ["E"]]);
+  assert.deepEqual(oct.sections.find((s) => s.label === "Verso 1").measures[0], ["A"]);
+  assert.deepEqual(oct.sections.find((s) => s.label === "Puente 2").measures[1], ["Bm"]);
+  assert.equal(oct.sections.at(-1).label, "Instrumental final");
 });
 
 test("Domingo 18/10: Confía, Ruido y En tu mover quedan en la nota del PDF", () => {
@@ -780,27 +990,55 @@ test("Domingo 18/10: Confía, Ruido y En tu mover quedan en la nota del PDF", ()
   assert.deepEqual(friday.songs.map((s) => [s.id, s.assignedKey, s.chartKey]), [
     ["ruido", "C", "Eb"],
     ["toda-lengua-y-toda-nacion", "D", "G"],
-    ["en-tu-mover", "E", "G"],
+    ["en-tu-mover", "E", "Ab"],
     ["give-me-jesus", "E", "G"],
-    ["clamo-a-dios", "E", "D"],
+    ["clamo-a-dios", "E", "C"],
     ["confia-en-dios", "B", "C"],
-    ["ver-la-victoria", "A", "A"]
+    ["ver-la-victoria", "A", "Bb"]
   ]);
   const confia = friday.songs[5];
-  assert.equal(confia.chartUrl, "https://www.cifraclub.com/elevation-worship/confia-en-dios-trust-in-god-original/");
+  assert.equal(confia.chartUrl, "https://www.elevationworship.com/music/trust-in-god-feat-chris-brown");
+  assert.equal(confia.youtubeUrl, "https://www.youtube.com/watch?v=ngHSHwYZFag");
+  assert.equal(confia.youtubeVideoId, "ngHSHwYZFag");
   assert.deepEqual(confia.sections.map((s) => s.label), ["Intro", "First Part", "Chorus", "Second Part", "Chorus", "Interludio", "Puente"]);
   assert.deepEqual(confia.sections[0].measures, [["C", "Am", "F", "Dm", "F"], ["C", "Am", "F", "Dm", "F"]]);
   assert.equal(confia.sections[4].repeats, 2);
   const ruido = friday.songs[0];
-  assert.equal(ruido.chartUrl, "https://www.cifraclub.com/elevation-worship/ruido/");
+  assert.equal(ruido.chartUrl, "https://www.elevationworship.com/music/ruido");
   assert.deepEqual(ruido.sections.map((s) => s.label), ["Intro", "First Part", "Chorus", "Second Part", "Chorus", "Puente", "Chorus 2"]);
   assert.deepEqual(ruido.sections[0].measures, [["Eb"], ["Ab", "Eb/G", "Eb"]]);
   assert.equal(ruido.sections.at(-1).measures.at(-1)[0], "Ab");
   const mover = friday.songs[2];
-  assert.equal(mover.chartUrl, null);
+  assert.equal(mover.chartUrl, "https://es.ultimate-guitar.com/tab/nemuel/en-tu-mover-chords-5067685");
   assert.equal(mover.artist, "Nemuel");
-  assert.deepEqual(mover.sections[3].measures.at(-1), ["G", "D", "Daj7/F#"]);
-  assert.deepEqual(mover.sections.at(-1).measures, [["G"], ["D"], ["Bm"], ["G", "A", "G"]]);
+  assert.equal(mover.chartKey, "Ab");
+  assert.deepEqual(mover.sections[3].measures.at(-1), ["Ab", "Eb", "Ebmaj7/G"]);
+  assert.deepEqual(mover.sections.at(-1).measures, [["Ab"], ["Eb"], ["Cm"], ["Ab", "Bbm", "Ab"]]);
+  assert.deepEqual(mover.sections[2].measures, [["Ab"], ["Eb"], ["Cm"], ["Ab", "Bbm"]]);
+  assert.equal(mover.chartVersions?.length, 2);
+  assert.deepEqual(
+    mover.chartVersions.map((version) => [version.id, version.chartKey, version.label]),
+    [
+      ["nemuel-ab", "Ab", "Nemuel · Ab"],
+      ["do", "C", "Do"]
+    ]
+  );
+  const moverDo = mover.chartVersions.find((version) => version.id === "do");
+  // Versión Do en letras (en runtime pasan a grados: 6m 4 1 / 4 1 6m 4 5 / …).
+  assert.deepEqual(moverDo.sections.map((section) => section.label), [
+    "Verso 1", "Estribillo", "Verso 2", "Rey de generaciones"
+  ]);
+  assert.deepEqual(moverDo.sections[0].measures.slice(0, 3), [["Am"], ["F"], ["C"]]);
+  assert.equal(moverDo.sections[0].measures.length, 12);
+  assert.deepEqual(moverDo.sections[1].measures, [["F"], ["C"], ["Am"], ["F"], ["G"]]);
+  assert.deepEqual(moverDo.sections[2].measures.slice(0, 4), [["Am"], ["F"], ["C"], ["Cmaj7/E"]]);
+  assert.deepEqual(moverDo.sections[2].measures.slice(-3), [["G"], ["D"], ["D/F#"]]);
+  assert.equal(moverDo.sections[3].repeats, 4);
+  assert.deepEqual(moverDo.sections[3].measures, [["Am"], ["C"], ["F"], ["G"]]);
+  assert.deepEqual(sectionsToDegrees(moverDo.sections, "C")[0].measures.slice(0, 3), [["6m"], ["4"], ["1"]]);
+  assert.deepEqual(sectionsToDegrees(moverDo.sections, "C")[1].measures, [["4"], ["1"], ["6m"], ["4"], ["5"]]);
+  assert.deepEqual(sectionsToDegrees(moverDo.sections, "C")[2].measures.slice(-3), [["5"], ["2"], ["2/#4"]]);
+  assert.deepEqual(sectionsToDegrees(moverDo.sections, "C")[3].measures, [["6m"], ["1"], ["4"], ["5"]]);
   const quiero = friday.songs[3];
   assert.equal(quiero.chartUrl, "https://www.cifraclub.com/upper-room-music/give-me-jesus/");
   assert.equal(quiero.artist, "UPPERROOM");
@@ -809,18 +1047,21 @@ test("Domingo 18/10: Confía, Ruido y En tu mover quedan en la nota del PDF", ()
   assert.deepEqual(quiero.sections[1].measures.at(-1), ["C", "C"]);
   assert.equal(quiero.sections.at(-1).repeats, 2);
   const victoria = friday.songs[6];
-  assert.equal(victoria.chartUrl, "https://www.cifraclub.com/elevation-worship/ver-la-victoria/");
+  assert.equal(victoria.chartUrl, "https://www.elevationworship.com/music/ver-la-victoria-see-a-victory");
+  assert.equal(victoria.chartKey, "Bb");
+  assert.equal(victoria.sourceKey, "Bb");
   assert.equal(victoria.capo, null);
-  assert.deepEqual(victoria.sections[0].measures, [["Am", "F", "C"], ["Am", "F", "C"]]);
-  assert.deepEqual(victoria.sections[2].measures, [["Am"], ["F"], ["C", "G"], ["Am"], ["F"], ["C", "G"]]);
+  assert.equal(semitoneDistance(victoria.chartKey, victoria.assignedKey), -1);
+  assert.deepEqual(victoria.sections[0].measures, [["Gm", "Eb", "Bb"], ["Gm", "Eb", "Bb"]]);
+  assert.deepEqual(victoria.sections[2].measures, [["Gm"], ["Eb"], ["Bb", "F"], ["Gm"], ["Eb"], ["Bb", "F"]]);
   assert.equal(victoria.sections[5].repeats, 2);
   assert.equal(victoria.sections[7].measures.length, 18);
-  assert.deepEqual(victoria.sections.at(-1).measures.at(-1), ["Am", "G"]);
+  assert.deepEqual(victoria.sections.at(-1).measures.at(-1), ["Gm", "F"]);
 });
 
 test("appearanceKey composes setlist and song ids", () => {
   assert.equal(appearanceKey("2026-09-13", "jehova"), "2026-09-13:jehova");
-  assert.equal(allAppearanceKeys().length, 128);
+  assert.equal(allAppearanceKeys().length, 197);
 });
 
 test("Ensayo general is a general reunion, exempt from the 7-song rule, with Mover tu corazón (confirmed, original key Eb)", () => {

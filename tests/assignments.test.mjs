@@ -27,22 +27,23 @@ test("songs can belong to more than one group", () => {
 
 test("a song can gain and lose dates without touching the bundled setlists", () => {
   const id = "encuentreme-otra-vez";
-  assert.deepEqual(dateIdsOf(setlists, id), []);
+  assert.deepEqual(dateIdsOf(setlists, id), ["2026-11-13"]);
   const added = withDate(dateIdsOf(setlists, id), "2026-10-09");
-  assert.deepEqual(added, ["2026-10-09"]);
-  const both = withDate(added, "2026-09-27");
+  assert.deepEqual(added, ["2026-11-13", "2026-10-09"]);
+  const both = withDate(["2026-10-09"], "2026-09-27");
   assert.deepEqual(both, ["2026-10-09", "2026-09-27"]);
   assert.deepEqual(withoutDate(both, "2026-10-09"), ["2026-09-27"]);
 
   const next = applyDateAssignments(setlists, songs, {
     [id]: { dateIds: both, groups: ["B"] }
   });
-  assert.equal(setlists.find((sl) => sl.id === "2026-10-09").songs.some((s) => s.id === id), false);
+  assert.equal(setlists.find((sl) => sl.id === "2026-11-13").songs.some((s) => s.id === id), true);
   const oct = next.find((sl) => sl.id === "2026-10-09");
   const sep = next.find((sl) => sl.id === "2026-09-27");
   assert.equal(oct.songs.at(-1).id, id);
   assert.equal(oct.songs.at(-1).assignedKey, "D");
   assert.equal(sep.songs.some((s) => s.id === id), true);
+  assert.equal(next.find((sl) => sl.id === "2026-11-13").songs.some((s) => s.id === id), false);
   assert.equal(next.find((sl) => sl.id === "2026-09-04").songs.some((s) => s.id === id), false);
 });
 
@@ -56,7 +57,7 @@ test("without an edit, assignments leave every meeting as it was", () => {
 
 test("an edited date list replaces the bundled dates", () => {
   const id = "lavado";
-  assert.deepEqual(assignedDateIds(setlists, id, undefined).sort(), ["2026-09-13", "2026-10-09"]);
+  assert.deepEqual(assignedDateIds(setlists, id, undefined).sort(), ["2026-09-13", "2026-10-09", "2026-11-15"]);
   const onlyFriday = applyDateAssignments(setlists, songs, { [id]: { dateIds: ["2026-10-09"], groups: [] } });
   assert.equal(onlyFriday.find((sl) => sl.id === "2026-09-13").songs.some((s) => s.id === id), false);
   assert.equal(onlyFriday.find((sl) => sl.id === "2026-10-09").songs.some((s) => s.id === id), true);

@@ -50,6 +50,9 @@ test("a measure can be edited and the chord diagram no longer opens", () => {
   assert.match(html, /editPaletteChips/);
   assert.match(html, /appendDegreeToken/);
   assert.match(html, /measure-edit-palette/);
+  assert.match(html, /Borrar acordes del compás/);
+  assert.match(html, /¿Borrar todos los acordes de este compás\?/);
+  assert.match(html, /icon-btn danger/);
   assert.match(html, /Podés agregar/);
   assert.match(html, /voicings-module:start/);
   assert.match(html, /Capo sugerido/);
@@ -83,8 +86,10 @@ test("song structure (roadmap + unique chord blocks) is wired", () => {
   assert.match(html, /aparece \$\{block\.occurrences\.length\} veces/);
 });
 
-test("Cifra Club chart links are wired (card and stage)", () => {
-  assert.ok((html.match(/externalLink\("Cifra Club", song\.chartUrl\)/g) ?? []).length >= 2);
+test("Chart links are wired (card and stage)", () => {
+  assert.ok((html.match(/chartExternalLink\(song\.chartUrl\)/g) ?? []).length >= 2);
+  assert.match(html, /function chartLinkLabel\(/);
+  assert.match(html, /Elevation Charts/);
   assert.match(html, /chartUrl: null/);
 });
 
@@ -131,6 +136,16 @@ test("the scale rail lists degrees beside the chart and follows the capo shapes"
   assert.match(html, /Capo \$\{stageCapo\} · suena en \$\{sounding\}/);
   assert.match(html, /Relativa/);
   assert.match(html, /row\.relative/);
+  assert.match(html, /let scaleRelativeOpen = false/);
+  assert.match(html, /rel-collapsed/);
+  assert.match(html, /Mostrar relativas/);
+  assert.match(html, /max-width:\s*1518px/);
+  assert.match(html, /chartVersions/);
+  assert.match(html, /activeChartVersion/);
+  assert.match(html, /Versión: \$\{chart\.label/);
+  // El selector ♯/♭ define la escritura de la escala (no se fuerza bemol por tonalidad).
+  assert.match(html, /chordSpelling\(song, semis\)/);
+  assert.match(html, /return state\.accidentalMode/);
 });
 
 test("edits sync to the shared Firestore library after sign-in", () => {

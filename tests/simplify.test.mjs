@@ -36,13 +36,14 @@ test("simplifySections keeps structure metadata and level none is identity", () 
   assert.deepEqual(SIMPLIFY_LEVELS, ["none", "basic", "minimal"]);
 });
 
-test("simplification never adds blocks and reduces Para siempre Cristo's intro as expected (real data)", () => {
+test("simplification never adds blocks and reduces Para siempre Cristo's verso as expected (real data)", () => {
   for (const s of setlists.flatMap((sl) => sl.songs).filter((s) => s.sections.length)) {
     const full = songStructure(s.sections).blocks.length;
     assert.ok(songStructure(simplifySections(s.sections, "basic")).blocks.length <= full, s.title);
     assert.ok(songStructure(simplifySections(s.sections, "minimal")).blocks.length <= full, s.title);
   }
   const psc = setlists[2].songs.find((s) => s.title === "Para siempre Cristo");
-  assert.deepEqual(simplifySections(psc.sections, "basic")[0].measures, [["A", "E"], ["C#m"], ["F#m", "E", "A"], ["A", "E", "B"]]);
-  assert.deepEqual(simplifySections(psc.sections, "minimal")[0].measures, [["A"], ["C#m"], ["F#m"], ["A"]]);
+  // Sólo Cristo en B: C#m7 → C#m; un acorde por compás.
+  assert.deepEqual(simplifySections(psc.sections, "basic")[0].measures, [["B"], ["E"], ["C#m"], ["F#"], ["B"], ["E"], ["C#m"], ["F#"]]);
+  assert.deepEqual(simplifySections(psc.sections, "minimal")[0].measures, [["B"], ["E"], ["C#m"], ["F#"], ["B"], ["E"], ["C#m"], ["F#"]]);
 });

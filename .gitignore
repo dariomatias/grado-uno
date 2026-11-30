@@ -10,3 +10,8 @@ public/
 .DS_Store
 
 .superpowers/
+.venv-yt/
+
+.env.spotify
+.cache/
+.venv-spotify/

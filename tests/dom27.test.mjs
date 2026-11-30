@@ -1551,6 +1551,8 @@ test("Dom 27 spot checks: spelling per key, slash chords, replaced slot", () => 
   assert.deepEqual(song("Es Él").sections[4].measures.flat().slice(0, 5), ["Bb", "Gm", "Fm", "Ebm", "Eb"]);
   assert.deepEqual(song("Vida nueva").sections[1].measures.flat(), ["B", "F#", "B/D#", "E"]);
   assert.deepEqual(song("De gracia en gracia").sections[2].measures.flat(), ["E", "F#", "E", "F#", "D#m", "E", "G#m", "F#"]);
-  assert.equal(dom27.songs.filter((s) => s.sections.length).length, 6);
-  assert.equal(song("Clamo a Dios").sourceStatus, "pending");
+  assert.equal(dom27.songs.filter((s) => s.sections.length).length, 7);
+  assert.equal(song("Clamo a Dios").sourceStatus, "confirmed");
+  assert.equal(song("Clamo a Dios").chartKey, "C");
+  assert.equal(song("Clamo a Dios").assignedKey, "D");
 });
